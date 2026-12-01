@@ -170,12 +170,3 @@ async function cargarDemo() {
     $("#dEstado").textContent = "No pudimos cargar SECOP II en este momento. Puedes intentar en el radar.";
   }
 }
-
-/* Menú de celular: se cierra al elegir una opción o tocar fuera */
-(function () {
-  const m = document.querySelector(".menu-movil");
-  if (!m) return;
-  m.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => (m.open = false)));
-  document.addEventListener("click", (e) => { if (m.open && !m.contains(e.target)) m.open = false; });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && m.open) { m.open = false; m.querySelector("summary").focus(); } });
-})();

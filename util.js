@@ -52,3 +52,34 @@ function duracionTxt(d, u) {
   const plural = n === 1 ? base : base === "mes" ? "meses" : base + "s";
   return `${n} ${plural}`;
 }
+
+/* ---------- Menús accesibles (funcionan igual en Safari/iPhone) ---------- */
+(function () {
+  // Menú principal de celular
+  const btn = document.getElementById("menuBtn"), panel = document.getElementById("menuPanel"), ov = document.getElementById("menuOverlay");
+  if (btn && panel) {
+    const abrir = (si) => {
+      btn.setAttribute("aria-expanded", si);
+      btn.setAttribute("aria-label", si ? "Cerrar menú" : "Abrir menú");
+      panel.hidden = !si; if (ov) ov.hidden = !si;
+      document.documentElement.classList.toggle("menu-abierto", si);
+      if (si) panel.querySelector("a")?.focus();
+    };
+    btn.addEventListener("click", () => abrir(btn.getAttribute("aria-expanded") !== "true"));
+    ov?.addEventListener("click", () => abrir(false));
+    panel.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => abrir(false)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && btn.getAttribute("aria-expanded") === "true") { abrir(false); btn.focus(); } });
+    matchMedia("(min-width: 760px)").addEventListener?.("change", (m) => m.matches && abrir(false));
+  }
+  // Menús "Más" de las tarjetas (delegado: las tarjetas se crean dinámicamente)
+  const cerrarTodos = (excepto) => document.querySelectorAll("[data-mas][aria-expanded='true']").forEach((b) => {
+    if (b === excepto) return; b.setAttribute("aria-expanded", "false"); b.nextElementSibling.hidden = true;
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mas]");
+    if (b) { const abierto = b.getAttribute("aria-expanded") === "true"; cerrarTodos(b); b.setAttribute("aria-expanded", !abierto); b.nextElementSibling.hidden = abierto; return; }
+    if (!e.target.closest(".mas__menu")) cerrarTodos();
+    else setTimeout(() => cerrarTodos(), 0);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarTodos(); });
+})();
