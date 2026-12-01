@@ -46,22 +46,25 @@ const WHERE_ABIERTOS = () => `modalidad_de_contratacion in (${MODS.map((m) => `'
 })();
 
 /* ---------- estadísticas en vivo ---------- */
+function pintarDato(solo, total, anio) {
+  const pct = Math.round((solo / total) * 100);
+  $("#sSolo").textContent = pct + " %";
+  $("#dSolo").textContent = `el ${pct} %`;
+  $("#dNum").textContent = pct + " %";
+  $("#dSrc").textContent = `${fmt.format(solo)} de ${fmt.format(total)} procesos de mínima cuantía adjudicados en ${anio} tuvieron un solo oferente.`;
+}
+if (C.datoMinima) pintarDato(C.datoMinima.solo, C.datoMinima.total, C.datoMinima.anio);
 (async function () {
   try {
     const anio = new Date().getFullYear();
     const W = `adjudicado='Si' AND modalidad_de_contratacion='Mínima cuantía' AND fecha_de_publicacion_del >= '${anio}-01-01T00:00:00'`;
-    const [ab, tot, solo] = await Promise.all([
-      q({ $select: "count(*) as n, count(distinct nit_entidad) as v", $where: WHERE_ABIERTOS() }),
+    Promise.all([
       q({ $select: "count(*) as n", $where: W + " AND proveedores_unicos_con > 0" }),
       q({ $select: "count(*) as n", $where: W + " AND proveedores_unicos_con = 1" }),
-    ]);
+    ]).then(([tot, solo]) => pintarDato(Number(solo[0].n), Number(tot[0].n), anio)).catch(() => {});
+    const [ab] = await Promise.all([q({ $select: "count(*) as n, count(distinct nit_entidad) as v", $where: WHERE_ABIERTOS() })]);
     $("#sAbiertos").textContent = fmt.format(Number(ab[0].n));
     $("#sValor").textContent = fmt.format(Number(ab[0].v));
-    const pct = Math.round((Number(solo[0].n) / Number(tot[0].n)) * 100);
-    $("#sSolo").textContent = pct + " %";
-    $("#dSolo").textContent = `el ${pct} %`;
-    $("#dNum").textContent = pct + " %";
-    $("#dSrc").textContent = `${fmt.format(Number(solo[0].n))} de ${fmt.format(Number(tot[0].n))} procesos de mínima cuantía adjudicados en ${anio} tuvieron un solo oferente.`;
     $("#sFuente").textContent = `Datos en vivo de SECOP II (datos.gov.co), consultados a las ${new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}`;
   } catch {
     $("#sFuente").textContent = "No pudimos consultar SECOP II en este momento. Recarga la página en unos minutos.";
@@ -71,6 +74,16 @@ const WHERE_ABIERTOS = () => `modalidad_de_contratacion in (${MODS.map((m) => `'
 /* ---------- demo en vivo ---------- */
 let abiertos = [];
 async function cargarAbiertos() {
+  try {
+    const c = JSON.parse(localStorage.getItem("oportuna-cache-v1") || "null");
+    if (c && Date.now() - c.t < 6 * 36e5) {
+      const K = ["id_del_proceso", "entidad", "departamento_entidad", "ciudad_entidad", "nombre_del_procedimiento", "modalidad_de_contratacion", "valor", "fecha_de_recepcion_de", "url", "interesados", "duracion", "unidad_de_duracion", "nit_entidad"];
+      const ahora = new Date();
+      const l = c.d.map((r) => Object.fromEntries(K.map((k, i) => [k, r[i]]))).filter((x) => new Date(x.fecha_de_recepcion_de) > ahora)
+        .map((x) => ({ ...x, _t: norm(x.nombre_del_procedimiento), _d: "" }));
+      if (l.length) return l;
+    }
+  } catch {}
   const out = [];
   for (let off = 0; off < 30000; off += 5000) {
     const lote = await q({ $select: "id_del_proceso,entidad,nit_entidad,departamento_entidad,ciudad_entidad,nombre_del_procedimiento,descripci_n_del_procedimiento,modalidad_de_contratacion,precio_base,fecha_de_recepcion_de,urlproceso", $where: WHERE_ABIERTOS(), $limit: 5000, $offset: off, $order: "fecha_de_recepcion_de ASC" });
@@ -132,7 +145,19 @@ document.querySelectorAll(".chips button").forEach((b) => b.addEventListener("cl
   $("#dDepto").value = b.dataset.d || "";
   buscar();
 }));
-(async function () {
+// La lista completa (~2 MB) solo se descarga cuando el visitante se acerca a la demo o la usa
+let demoIniciada = false;
+function iniciarDemo() {
+  if (demoIniciada) return;
+  demoIniciada = true;
+  $("#dEstado").textContent = "Cargando procesos abiertos de SECOP II…";
+  cargarDemo();
+}
+const obs = "IntersectionObserver" in window ? new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { iniciarDemo(); obs.disconnect(); } }, { rootMargin: "800px" }) : null;
+if (obs) obs.observe($("#demo")); else iniciarDemo();
+["focus", "pointerdown"].forEach((ev) => $("#demoForm").addEventListener(ev, iniciarDemo, { once: true, capture: true }));
+document.querySelectorAll(".chips button").forEach((b) => b.addEventListener("pointerdown", iniciarDemo, { once: true }));
+async function cargarDemo() {
   try {
     abiertos = await cargarAbiertos();
     [...new Set(abiertos.map((x) => x.departamento_entidad).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")).forEach((d) => {
@@ -144,4 +169,13 @@ document.querySelectorAll(".chips button").forEach((b) => b.addEventListener("cl
   } catch {
     $("#dEstado").textContent = "No pudimos cargar SECOP II en este momento. Puedes intentar en el radar.";
   }
+}
+
+/* Menú de celular: se cierra al elegir una opción o tocar fuera */
+(function () {
+  const m = document.querySelector(".menu-movil");
+  if (!m) return;
+  m.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => (m.open = false)));
+  document.addEventListener("click", (e) => { if (m.open && !m.contains(e.target)) m.open = false; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && m.open) { m.open = false; m.querySelector("summary").focus(); } });
 })();

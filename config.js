@@ -6,6 +6,8 @@ window.OPORTUNA = {
   whatsapp: "",
   correo: "", // correo de soporte, opcional
   diasPrueba: 14,
+  // Dato histórico precalculado (se muestra al instante y luego se actualiza en vivo)
+  datoMinima: { anio: 2026, solo: 17692, total: 40633, fecha: "1 de diciembre de 2026" },
   // Precios propuestos (COP/mes). Ajusta cuando valides con clientes.
   planes: [
     {

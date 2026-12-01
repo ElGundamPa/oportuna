@@ -530,6 +530,10 @@ guardarTablero(leerTablero());
 function construirControles() {
   const deptos = [...new Set(todos.map((x) => x.departamento_entidad).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
   const sel = $("#depto");
+  const deptoSel = sel.value;
+  const modsSel = [...form.querySelectorAll('[name="mod"]:checked')].map((c) => c.value);
+  sel.length = 1;
+  $("#modalidades").innerHTML = "";
   for (const d of deptos) { const o = document.createElement("option"); o.value = o.textContent = d; sel.appendChild(o); }
   const cuenta = {};
   todos.forEach((x) => (cuenta[x.modalidad_de_contratacion] = (cuenta[x.modalidad_de_contratacion] || 0) + 1));
@@ -540,6 +544,8 @@ function construirControles() {
     l.innerHTML = `<input type="checkbox" name="mod" value="${esc(m)}"><span>${esc(nombre)}</span><span class="n">${fmt.format(cuenta[m])}</span>`;
     box.appendChild(l);
   });
+  sel.value = deptoSel;
+  form.querySelectorAll('[name="mod"]').forEach((c) => (c.checked = modsSel.includes(c.value)));
 }
 function cargarPerfil() {
   try {
@@ -575,12 +581,38 @@ $("#guardarPerfil").addEventListener("click", (e) => {
 $("#limpiar").addEventListener("click", () => { form.reset(); mostrados = PAGINA; pintar(); });
 
 /* ---------- inicio ---------- */
+/* Caché local: la segunda visita muestra datos al instante y luego actualiza */
+const KEY_CACHE = "oportuna-cache-v1";
+const CAMPOS_CACHE = ["id_del_proceso", "entidad", "departamento_entidad", "ciudad_entidad", "nombre_del_procedimiento", "modalidad_de_contratacion", "valor", "fecha_de_recepcion_de", "url", "interesados", "duracion", "unidad_de_duracion", "nit_entidad"];
+function leerCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(KEY_CACHE) || "null");
+    if (!c || Date.now() - c.t > 12 * 36e5) return null;
+    const ahora = new Date();
+    return c.d.map((r) => Object.fromEntries(CAMPOS_CACHE.map((k, i) => [k, r[i]])))
+      .filter((x) => new Date(x.fecha_de_recepcion_de) > ahora)
+      .map((x) => ({ ...x, descripci_n_del_procedimiento: "", _t: norm(x.nombre_del_procedimiento), _d: "", _e: norm(x.entidad) }));
+  } catch { return null; }
+}
+function guardarCache(lista) {
+  try { localStorage.setItem(KEY_CACHE, JSON.stringify({ t: Date.now(), d: lista.map((x) => CAMPOS_CACHE.map((k) => x[k])) })); } catch {}
+}
+// En celular, los filtros empiezan plegados desde el primer momento
+if (matchMedia("(max-width: 959px)").matches && !new URLSearchParams(location.search).get("kw")) $("#filtrosDet").open = false;
+
 (async function () {
-  $("#lista").innerHTML = '<li class="skel"></li><li class="skel"></li><li class="skel"></li>';
+  $("#lista").innerHTML = '<li class="cargando">Cargando procesos abiertos de SECOP II…</li><li class="skel"></li><li class="skel"></li>';
+  const enCache = leerCache();
+  if (enCache && enCache.length) {
+    todos = enCache;
+    construirControles(); cargarPerfil(); pintar();
+    $("#estado").textContent = "Actualizando con SECOP II…";
+  }
   try {
     todos = await cargar();
+    guardarCache(todos);
     construirControles();
-    cargarPerfil();
+    if (!enCache) cargarPerfil();
     // Filtros que llegan desde la landing: app.html?kw=aseo&depto=Antioquia
     const qs = new URLSearchParams(location.search);
     if (qs.get("kw")) form.elements.kw.value = qs.get("kw");
@@ -590,7 +622,6 @@ $("#limpiar").addEventListener("click", () => { form.reset(); mostrados = PAGINA
     const hoy = new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
     $("#hoy").textContent = `Hoy, ${hoy}`;
     $("#estado").textContent = `SECOP II · actualizado ${hora}`;
-    if (matchMedia("(max-width: 959px)").matches && !qs.get("kw")) $("#filtrosDet").open = false;
     pintar();
   } catch (err) {
     $("#estado").textContent = "No se pudo conectar con SECOP II";
