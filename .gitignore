@@ -1,0 +1,10 @@
+# Solo se publica el sitio. Estrategia, ventas, scripts y prompts quedan locales.
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/app.html
+!/sector.html
+!/*.css
+!/*.js
+!/legal/

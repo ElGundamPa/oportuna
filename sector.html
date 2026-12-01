@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panorama del sector · Oportuna</title>
+  <meta name="description" content="Panorama de contratación pública por sector en SECOP II: procesos abiertos, quién gana, qué entidades compran y renovaciones próximas.">
+  <meta name="theme-color" content="#FBF8F2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="radar.css?v=7">
+  <link rel="stylesheet" href="sector.css?v=7">
+  <link rel="stylesheet" href="tema.css?v=8">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314694A'/%3E%3Ccircle cx='16' cy='16' r='8' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="Oportuna, inicio">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><circle cx="16" cy="16" r="8" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="16" cy="16" r="2.5" fill="#fff"/></svg>
+        <span>Oportuna</span>
+      </a>
+      <nav class="tabsnav" aria-label="Secciones">
+        <a href="index.html">Inicio</a>
+        <a href="app.html">Radar</a>
+        <a href="sector.html" aria-current="page">Panorama</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="contenido">
+    <section class="s-head">
+      <p class="eyebrow">Panorama del sector · SECOP II</p>
+      <h1 id="sNombre">Panorama del sector</h1>
+      <p class="lead" id="sDesc"></p>
+      <div class="s-controls">
+        <label class="field"><span>Sector</span><select id="sSector"></select></label>
+        <label class="field"><span>Departamento</span><select id="sDepto"><option value="">Todo el país</option></select></label>
+      </div>
+      <p class="fuente" id="sEstado" aria-live="polite">Cargando datos de SECOP II…</p>
+    </section>
+
+    <dl class="kpis" id="kpis"></dl>
+
+    <section class="s-block" aria-labelledby="hAbiertos">
+      <div class="s-block__head"><h2 id="hAbiertos">Abiertos hoy</h2><p class="muted">Procesos que aún reciben ofertas, y quién ganó la última vez en esa entidad.</p></div>
+      <ol class="list" id="abiertos"></ol>
+    </section>
+
+    <section class="s-block" aria-labelledby="hRenov">
+      <div class="s-block__head">
+        <h2 id="hRenov">Renovaciones próximas <span class="tag">Estimado</span></h2>
+        <p class="muted">Entidades que contrataron hace cerca de un año y probablemente vuelvan a contratar en los próximos 90 días. Llegar antes de que publiquen el proceso es la ventaja de un comercial.</p>
+        <button type="button" class="btn btn--secondary btn--sm" id="csvRenov">Descargar lista (CSV)</button>
+      </div>
+      <div class="tabla-wrap"><table class="tabla" id="renov"></table></div>
+      <p class="fuente">Estimación: fecha de adjudicación anterior + ciclo de 12 meses (o la duración del contrato, si está registrada). No es un anuncio de la entidad.</p>
+    </section>
+
+    <div class="s-grid">
+      <section class="s-block" aria-labelledby="hGanan">
+        <div class="s-block__head"><h2 id="hGanan">Quién gana</h2><p class="muted">Participación por valor adjudicado, últimos 12 meses.</p></div>
+        <ol class="barras" id="ganan"></ol>
+      </section>
+      <section class="s-block" aria-labelledby="hCompran">
+        <div class="s-block__head"><h2 id="hCompran">Quién compra</h2><p class="muted">Entidades con más valor adjudicado, últimos 12 meses.</p></div>
+        <ol class="barras" id="compran"></ol>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer"><div class="wrap"><p>Fuente: datos abiertos de SECOP II (Colombia Compra Eficiente). Las cifras dependen de cómo cada entidad registra sus procesos. Oportuna no es una entidad del Estado.</p></div></footer>
+
+  <script src="sectores.js?v=5"></script>
+  <script src="sector.js?v=7"></script>
+</body>
+</html>

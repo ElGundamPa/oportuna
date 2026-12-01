@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oportuna · Licitaciones abiertas de SECOP II para tu empresa</title>
+  <meta name="description" content="Encuentra en segundos las licitaciones abiertas de SECOP II que encajan con tu empresa: por palabras clave, departamento, modalidad y valor.">
+  <meta name="theme-color" content="#FBF8F2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="radar.css?v=7">
+  <link rel="stylesheet" href="tema.css?v=8">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314694A'/%3E%3Ccircle cx='16' cy='16' r='8' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#resultados">Saltar a resultados</a>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="Oportuna, página de inicio">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><circle cx="16" cy="16" r="8" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="16" cy="16" r="2.5" fill="#fff"/></svg>
+        <span>Oportuna</span>
+      </a>
+      <nav class="tabsnav" aria-label="Secciones">
+        <a href="index.html">Inicio</a>
+        <a href="app.html" aria-current="page">Radar</a>
+        <a href="sector.html">Panorama</a>
+      </nav>
+      <p class="nav__status" id="estado" aria-live="polite">Cargando procesos de SECOP II…</p>
+    </div>
+  </header>
+
+  <main class="wrap app">
+    <section class="intro">
+      <p class="eyebrow" id="hoy">Radar · SECOP II</p>
+      <h1>Las licitaciones abiertas que <em>sí son para ti.</em></h1>
+      <p class="lead">Datos en vivo de SECOP II. Escribe lo que vende tu empresa y filtra por departamento, modalidad y valor. Solo procesos que aún reciben ofertas.</p>
+    </section>
+
+    <div class="views" role="tablist" aria-label="Vista">
+      <button role="tab" id="v-buscar" aria-selected="true" aria-controls="vista-buscar">Oportunidades</button>
+      <button role="tab" id="v-tablero" aria-selected="false" aria-controls="tablero" tabindex="-1">Mi tablero <span class="pill" id="nTablero">0</span></button>
+    </div>
+
+    <section id="tablero" role="tabpanel" aria-labelledby="v-tablero" hidden>
+      <p class="muted tablero__help">Tus procesos guardados. Se guardan en este dispositivo. Cambia la etapa, marca los documentos listos y agrega el cierre a tu calendario.</p>
+      <div class="kanban" id="kanban"></div>
+    </section>
+
+    <div class="layout" id="vista-buscar" role="tabpanel" aria-labelledby="v-buscar">
+      <aside class="filters" aria-label="Filtros">
+        <form id="filtros" novalidate>
+          <label class="field">
+            <span>Perfil de sector <i>(opcional)</i></span>
+            <select id="perfilSector"><option value="">Escribir mis palabras</option></select>
+            <small><a id="linkPanorama" href="sector.html" hidden>Ver panorama del sector →</a></small>
+          </label>
+          <label class="field">
+            <span>¿Qué vende tu empresa?</span>
+            <input name="kw" placeholder="papelería, aseo, dotación" autocomplete="off">
+            <small>Separa con comas. Sin importar tildes ni mayúsculas.</small>
+          </label>
+          <label class="field">
+            <span>Excluir palabras <i>(opcional)</i></span>
+            <input name="no" placeholder="obra, interventoría" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Departamento</span>
+            <select name="depto" id="depto"><option value="">Todo el país</option></select>
+          </label>
+          <fieldset class="field">
+            <legend>Modalidad</legend>
+            <div id="modalidades" class="checks"></div>
+          </fieldset>
+          <div class="grid2">
+            <label class="field"><span>Valor mínimo</span><input name="min" inputmode="numeric" placeholder="0"></label>
+            <label class="field"><span>Valor máximo</span><input name="max" inputmode="numeric" placeholder="Sin límite"></label>
+          </div>
+          <label class="field">
+            <span>Ordenar por</span>
+            <select name="orden">
+              <option value="relevancia">Más relevantes</option>
+              <option value="cierre">Cierran primero</option>
+              <option value="valor">Mayor valor</option>
+              <option value="competencia">Menos competencia</option>
+            </select>
+          </label>
+          <div class="perfil">
+            <button type="button" class="btn btn--secondary btn--sm" id="guardarPerfil">Guardar como mi perfil</button>
+            <button type="button" class="btn btn--quiet btn--sm" id="limpiar">Limpiar</button>
+          </div>
+        </form>
+      </aside>
+
+      <section class="results" id="resultados" tabindex="-1" aria-label="Resultados">
+        <div class="results__head">
+          <p id="conteo" aria-live="polite"></p>
+          <button type="button" class="btn btn--primary btn--sm" id="abrirReporte" disabled>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6"/></svg>Reporte para un cliente</button>
+        </div>
+        <ol class="list" id="lista"></ol>
+        <button type="button" class="btn btn--secondary more" id="mas" hidden>Ver más</button>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Fuente: datos abiertos de SECOP II (Colombia Compra Eficiente) en datos.gov.co. Oportuna no es una entidad del Estado. Verifica siempre el pliego y las fechas en SECOP antes de ofertar.</p>
+    </div>
+  </footer>
+
+  <dialog id="reporte" aria-labelledby="repTitulo">
+    <div class="rep">
+      <div class="rep__head">
+        <h2 id="repTitulo">Reporte para un cliente</h2>
+        <button type="button" class="rep__close" id="cerrarReporte" aria-label="Cerrar">×</button>
+      </div>
+      <p class="rep__help">Usa los filtros que tienes ahora (qué vende, departamento, modalidad). Elegimos las oportunidades con mejor semáforo y armamos un mensaje listo para WhatsApp.</p>
+      <div class="grid2">
+        <label class="field"><span>Empresa del cliente <i>(opcional)</i></span><input id="repEmpresa" placeholder="Aseo Total SAS"></label>
+        <label class="field"><span>Tu nombre</span><input id="repRemitente" placeholder="Tu nombre" autocomplete="name"></label>
+      </div>
+      <button type="button" class="btn btn--primary" id="generarReporte">Generar reporte</button>
+      <p class="rep__estado" id="repEstado" aria-live="polite"></p>
+      <div id="repSalida" hidden>
+        <label class="field"><span>Mensaje para WhatsApp</span><textarea id="repMensaje" rows="14"></textarea></label>
+        <div class="card__actions">
+          <button type="button" class="btn btn--secondary btn--sm" id="copiarReporte">Copiar mensaje</button>
+          <a class="btn btn--primary btn--sm" id="waReporte" target="_blank" rel="noopener">Abrir en WhatsApp</a>
+          <button type="button" class="btn btn--quiet btn--sm" id="imprimirReporte">Imprimir o PDF</button>
+        </div>
+        <div class="rep__doc" id="repDoc"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <template id="tpl">
+    <li class="card">
+      <div class="card__top">
+        <span class="tag" data-f="modalidad"></span>
+        <span class="tag tag--pyme" data-f="pyme" hidden>Ideal para pymes</span>
+        <span class="due" data-f="cierre"></span>
+      </div>
+      <h3 class="card__title"><a data-f="link" target="_blank" rel="noopener"></a></h3>
+      <p class="card__ent" data-f="entidad"></p>
+      <dl class="card__meta">
+        <div><dt>Valor</dt><dd data-f="valor"></dd></div>
+        <div><dt>Interesados</dt><dd data-f="interesados"></dd></div>
+        <div><dt>Duración</dt><dd data-f="duracion"></dd></div>
+      </dl>
+      <div class="card__actions">
+        <button type="button" class="btn btn--secondary btn--sm" data-f="analizar" aria-expanded="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>¿Vale la pena presentarse?</button>
+        <a class="btn btn--primary btn--sm" data-f="ver" target="_blank" rel="noopener">Ver en SECOP</a>
+        <button type="button" class="btn btn--quiet btn--sm" data-f="guardar" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Guardar en tablero</span></button>
+        <button type="button" class="btn btn--quiet btn--sm" data-f="ics">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Agregar al calendario</button>
+        <a class="btn btn--quiet btn--sm" data-f="wa" target="_blank" rel="noopener">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20z"/></svg>Enviar por WhatsApp</a>
+      </div>
+      <div class="intel" data-f="intel" hidden aria-live="polite"></div>
+    </li>
+  </template>
+
+  <template id="tplTab">
+    <li class="tcard">
+      <a class="tcard__title" data-f="titulo" target="_blank" rel="noopener"></a>
+      <p class="tcard__meta" data-f="meta"></p>
+      <p class="due" data-f="cierre"></p>
+      <label class="field tcard__etapa"><span>Etapa</span><select data-f="etapa"></select></label>
+      <details class="tcard__check">
+        <summary data-f="resumenCheck">Checklist de documentos</summary>
+        <p class="tcard__aviso">Lista orientativa según la modalidad. Verifica siempre lo que exige el pliego.</p>
+        <ul data-f="checks"></ul>
+      </details>
+      <label class="field"><span>Notas</span><textarea rows="2" data-f="nota" placeholder="Ej: pedir certificado de experiencia a contabilidad"></textarea></label>
+      <div class="tcard__actions">
+        <button type="button" class="btn btn--quiet btn--sm" data-f="ics">Agregar al calendario</button>
+        <button type="button" class="btn btn--quiet btn--sm danger" data-f="quitar">Quitar</button>
+      </div>
+    </li>
+  </template>
+
+  <script src="config.js?v=5"></script>
+  <script src="sectores.js?v=5"></script>
+  <script src="radar.js?v=7"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+/* Landing: estadísticas en vivo, demo y precios. Datos: SECOP II (datos.gov.co). */
+const API = "https://www.datos.gov.co/resource/p6dx-8zbt.json";
+const MODS = ["Mínima cuantía", "Selección Abreviada de Menor Cuantía", "Seleccion Abreviada Menor Cuantia Sin Manifestacion Interes", "Selección abreviada subasta inversa", "Licitación pública", "Licitación pública Obra Publica", "Concurso de méritos abierto"];
+const C = window.OPORTUNA;
+const $ = (s) => document.querySelector(s);
+const fmt = new Intl.NumberFormat("es-CO");
+const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ahora = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19); };
+const q = async (p) => { const r = await fetch(`${API}?${new URLSearchParams(p)}`); if (!r.ok) throw new Error(r.status); return r.json(); };
+function pesos(n) {
+  if (n >= 1e12) return "$ " + (n / 1e12).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " billones";
+  if (n >= 1e9) return "$ " + (n / 1e9).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " mil M";
+  if (n >= 1e6) return "$ " + (n / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " M";
+  return "$ " + fmt.format(n);
+}
+function oracion(s) {
+  const l = String(s || "").replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "");
+  if (!l || l.replace(/[^A-ZÁÉÍÓÚÑ]/g, "").length / l.length < 0.7) return s;
+  const t = s.toLocaleLowerCase("es-CO"); return t.charAt(0).toLocaleUpperCase("es-CO") + t.slice(1);
+}
+const WHERE_ABIERTOS = () => `modalidad_de_contratacion in (${MODS.map((m) => `'${m}'`).join(",")}) AND fecha_de_recepcion_de > '${ahora()}' AND estado_del_procedimiento not in ('Cancelado','Suspendido','Borrador')`;
+
+/* ---------- configuración: contacto y precios ---------- */
+(function () {
+  document.querySelectorAll("[data-wa]").forEach((a) => {
+    const link = C.waLink(a.dataset.wa);
+    if (link) { a.href = link; a.target = "_blank"; a.rel = "noopener"; }
+  });
+  if (!C.waLink("")) $("#contactoAviso").textContent = "Contacto por WhatsApp disponible muy pronto.";
+  $("#pruebaTxt").textContent = `Prueba el plan Pyme ${C.diasPrueba} días gratis, sin tarjeta. Cancela cuando quieras.`;
+  const check = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $("#planes").innerHTML = C.planes.map((p) => {
+    const precio = p.precio === 0 ? "$ 0" : p.precio ? "$ " + fmt.format(p.precio) : "—";
+    const cta = p.proximamente
+      ? `<a class="btn btn--secondary" href="${C.waLink("Hola, quiero que me avisen cuando salga el plan Pro de Oportuna.") || "#contacto"}">Avísame cuando salga</a>`
+      : p.precio === 0
+        ? `<a class="btn btn--secondary" href="app.html">Usar gratis</a>`
+        : `<a class="btn btn--primary" href="${C.waLink(`Hola, quiero probar ${C.diasPrueba} días el plan ${p.nombre} de Oportuna.`) || "#contacto"}">Probar ${C.diasPrueba} días gratis</a>`;
+    return `<article class="plan${p.destacado ? " plan--dest" : ""}">
+      <div class="plan__name"><h3>${esc(p.nombre)}</h3>${p.destacado ? '<span class="tag tag--pyme">Recomendado</span>' : p.proximamente ? '<span class="tag">Próximamente</span>' : ""}</div>
+      <p class="plan__price">${precio} ${p.precio ? `<small>${esc(p.sufijo || "/ mes")}</small>` : ""}</p>
+      <p class="muted">${esc(p.nota)}</p>
+      <ul>${p.incluye.map((i) => `<li>${check}<span>${esc(i)}</span></li>`).join("")}</ul>
+      ${cta}
+    </article>`;
+  }).join("");
+  document.querySelectorAll('#planes a[href^="https://wa.me"]').forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
+})();
+
+/* ---------- estadísticas en vivo ---------- */
+(async function () {
+  try {
+    const anio = new Date().getFullYear();
+    const W = `adjudicado='Si' AND modalidad_de_contratacion='Mínima cuantía' AND fecha_de_publicacion_del >= '${anio}-01-01T00:00:00'`;
+    const [ab, tot, solo] = await Promise.all([
+      q({ $select: "count(*) as n, count(distinct nit_entidad) as v", $where: WHERE_ABIERTOS() }),
+      q({ $select: "count(*) as n", $where: W + " AND proveedores_unicos_con > 0" }),
+      q({ $select: "count(*) as n", $where: W + " AND proveedores_unicos_con = 1" }),
+    ]);
+    $("#sAbiertos").textContent = fmt.format(Number(ab[0].n));
+    $("#sValor").textContent = fmt.format(Number(ab[0].v));
+    const pct = Math.round((Number(solo[0].n) / Number(tot[0].n)) * 100);
+    $("#sSolo").textContent = pct + " %";
+    $("#dSolo").textContent = `el ${pct} % (${fmt.format(Number(solo[0].n))} de ${fmt.format(Number(tot[0].n))})`;
+    $("#sFuente").textContent = `Datos en vivo de SECOP II (datos.gov.co), consultados a las ${new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}.`;
+  } catch {
+    $("#sFuente").textContent = "No pudimos consultar SECOP II en este momento. Recarga la página en unos minutos.";
+  }
+})();
+
+/* ---------- demo en vivo ---------- */
+let abiertos = [];
+async function cargarAbiertos() {
+  const out = [];
+  for (let off = 0; off < 30000; off += 5000) {
+    const lote = await q({ $select: "id_del_proceso,entidad,nit_entidad,departamento_entidad,ciudad_entidad,nombre_del_procedimiento,descripci_n_del_procedimiento,modalidad_de_contratacion,precio_base,fecha_de_recepcion_de,urlproceso", $where: WHERE_ABIERTOS(), $limit: 5000, $offset: off, $order: "fecha_de_recepcion_de ASC" });
+    out.push(...lote);
+    if (lote.length < 5000) break;
+  }
+  const m = new Map();
+  out.forEach((x) => m.has(x.id_del_proceso) || m.set(x.id_del_proceso, { ...x, valor: Number(x.precio_base) || 0, url: x.urlproceso?.url || "", _t: norm(x.nombre_del_procedimiento), _d: norm(x.descripci_n_del_procedimiento) }));
+  return [...m.values()];
+}
+async function intel(x) {
+  const desde = new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);
+  const filas = await q({ $select: "proveedores_unicos_con", $where: `nit_entidad='${String(x.nit_entidad).replace(/'/g, "")}' AND modalidad_de_contratacion='${x.modalidad_de_contratacion}' AND adjudicado='Si' AND fecha_de_publicacion_del > '${desde}T00:00:00'`, $limit: 500 });
+  const of = filas.map((f) => Number(f.proveedores_unicos_con)).filter((v) => v > 0);
+  if (of.length < 5) return { cls: "v--gris", txt: "Entidad con poco historial" };
+  const p = of.filter((v) => v === 1).length / of.length;
+  return p >= 0.4 ? { cls: "v--verde", txt: `Poca competencia: ${Math.round(p * 100)} % con un solo oferente` } : { cls: "v--ambar", txt: `Competida: ${Math.round(p * 100)} % con un solo oferente` };
+}
+function cierreTxt(f) {
+  const h = (new Date(f) - new Date()) / 36e5;
+  if (h < 24) return "Cierra hoy";
+  const d = Math.ceil(h / 24); return `Cierra en ${d} día${d > 1 ? "s" : ""}`;
+}
+async function buscar(e) {
+  e?.preventDefault();
+  const kws = norm($("#dKw").value).split(",").map((s) => s.trim()).filter(Boolean);
+  const depto = $("#dDepto").value;
+  if (!kws.length) { $("#dEstado").textContent = "Escribe al menos una palabra, por ejemplo «aseo» o «papelería»."; $("#dKw").focus(); return; }
+  const res = abiertos
+    .filter((x) => !depto || x.departamento_entidad === depto)
+    .map((x) => ({ x, s: kws.reduce((a, k) => a + (x._t.includes(k) ? 3 : 0) + (x._d.includes(k) ? 1 : 0), 0) }))
+    .filter((r) => r.s > 0)
+    .sort((a, b) => b.s - a.s || new Date(a.x.fecha_de_recepcion_de) - new Date(b.x.fecha_de_recepcion_de));
+  const total = res.reduce((a, r) => a + r.x.valor, 0);
+  $("#dEstado").innerHTML = res.length
+    ? `Hoy hay <strong>${fmt.format(res.length)} procesos abiertos</strong> para «${esc($("#dKw").value)}»${depto ? " en " + esc(depto) : ""}, por <strong>${pesos(total)}</strong>. Estos son los primeros:`
+    : "No hay procesos abiertos con esas palabras hoy. Prueba con sinónimos o quita el departamento.";
+  const top = res.slice(0, 4).map((r) => r.x);
+  $("#dLista").innerHTML = top.map((x, i) => `<li class="card">
+      <div class="card__top"><span class="tag">${esc(x.modalidad_de_contratacion)}</span>${x.modalidad_de_contratacion === "Mínima cuantía" ? '<span class="tag tag--pyme">Ideal para pymes</span>' : ""}<span class="due">${cierreTxt(x.fecha_de_recepcion_de)}</span></div>
+      <h3 class="card__title"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(oracion(x.nombre_del_procedimiento))}</a></h3>
+      <p class="card__ent">${esc(oracion(x.entidad))} · ${esc(x.departamento_entidad)} · <strong>${pesos(x.valor)}</strong></p>
+      <p class="mini-v v" id="mv${i}">Analizando competencia…</p>
+    </li>`).join("");
+  const p = new URLSearchParams({ kw: $("#dKw").value }); if (depto) p.set("depto", depto);
+  $("#dAbrir").href = "app.html?" + p;
+  $("#dMas").hidden = !res.length;
+  top.forEach(async (x, i) => {
+    const el = document.getElementById("mv" + i);
+    try { const v = await intel(x); el.className = "mini-v v " + v.cls; el.textContent = v.txt; } catch { el.textContent = ""; }
+  });
+}
+$("#demoForm").addEventListener("submit", buscar);
+document.querySelectorAll(".chips button").forEach((b) => b.addEventListener("click", () => {
+  $("#dKw").value = b.dataset.q;
+  $("#dDepto").value = b.dataset.d || "";
+  buscar();
+}));
+(async function () {
+  try {
+    abiertos = await cargarAbiertos();
+    [...new Set(abiertos.map((x) => x.departamento_entidad).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")).forEach((d) => {
+      const o = document.createElement("option"); o.value = o.textContent = d; $("#dDepto").appendChild(o);
+    });
+    $("#dEstado").textContent = `Listo: ${fmt.format(abiertos.length)} procesos abiertos cargados. Escribe tu sector y presiona Buscar.`;
+  } catch {
+    $("#dEstado").textContent = "No pudimos cargar SECOP II en este momento. Puedes intentar en el radar.";
+  }
+})();
