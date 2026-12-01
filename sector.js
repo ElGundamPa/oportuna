@@ -7,19 +7,11 @@ const localISO = (d) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().
 const q = async (p) => { const r = await fetch(`${API}?${new URLSearchParams(p)}`); if (!r.ok) throw new Error("SECOP respondió " + r.status); return r.json(); };
 async function todo(p) { const out = []; for (let off = 0; off < 40000; off += 5000) { const l = await q({ ...p, $limit: 5000, $offset: off }); out.push(...l); if (l.length < 5000) break; } return out; }
 function pesos(n) {
-  if (!n) return "—";
+  if (!n) return "$ 0";
   if (n >= 1e12) return "$ " + (n / 1e12).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " billones";
   if (n >= 1e9) return "$ " + (n / 1e9).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " mil M";
   if (n >= 1e6) return "$ " + (n / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " M";
   return "$ " + fmt.format(n);
-}
-function oracion(s) {
-  s = String(s || "");
-  const l = s.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "");
-  if (!l || l.replace(/[^A-ZÁÉÍÓÚÑ]/g, "").length / l.length < 0.7) return s;
-  return s.toLocaleLowerCase("es-CO").replace(/(^|[\s(.\-])([a-záéíóúñ])/g, (m, a, b) => a + b.toLocaleUpperCase("es-CO"))
-    .replace(/\b(De|Del|La|Las|El|Los|Y|En|Para|Por|A)\b/g, (w) => w.toLowerCase()).replace(/^./, (c) => c.toUpperCase())
-    .replace(/\b(S\.?a\.?s?\.?|Sas|Ese|Sa)\b\.?/gi, (w) => w.toUpperCase());
 }
 const fechaCorta = (d) => new Date(d).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
 const VALOR_MAX = 1e12; // valores mayores suelen ser errores de registro; se excluyen de las sumas
@@ -43,7 +35,9 @@ async function cargar() {
   $("#sDesc").textContent = S.descripcion;
   document.title = `${S.nombre} · Panorama del sector · Oportuna`;
   $("#sEstado").textContent = "Consultando SECOP II…";
-  ["#kpis", "#abiertos", "#renov", "#ganan", "#compran"].forEach((id) => ($(id).innerHTML = ""));
+  ["#abiertos", "#renov", "#ganan", "#compran"].forEach((id) => ($(id).innerHTML = ""));
+  $("#kpis").innerHTML = '<div class="skel-kpi"></div>'.repeat(4);
+  renovLimite = 10;
   $("#abiertos").innerHTML = '<li class="skel"></li><li class="skel"></li>';
   const ahora = new Date();
   const hace15 = new Date(ahora); hace15.setMonth(hace15.getMonth() - 15);
@@ -61,7 +55,7 @@ async function cargar() {
   ]);
   const uniq = (arr) => { const m = new Map(); arr.forEach((x) => m.has(x.id_del_proceso) || m.set(x.id_del_proceso, x)); return [...m.values()]; };
   datos = {
-    abiertos: uniq(abiertos).map((x) => ({ ...x, valor: Number(x.precio_base) || 0, url: x.urlproceso?.url || "" })),
+    abiertos: (() => { const m = new Map(); uniq(abiertos).forEach((x) => m.has(claveProceso(x)) || m.set(claveProceso(x), x)); return [...m.values()]; })().map((x) => ({ ...x, valor: Number(x.precio_base) || 0, url: x.urlproceso?.url || "" })),
     adj: uniq(adj).map((x) => ({ ...x, valor: Number(x.valor_total_adjudicacion) || 0, url: x.urlproceso?.url || "" })),
   };
   const deptos = [...new Set([...datos.abiertos, ...datos.adj].map((x) => x.departamento_entidad).filter((d) => d && !/no definido/i.test(d)))].sort((a, b) => a.localeCompare(b, "es"));
@@ -85,6 +79,7 @@ function renovacionEstimada(x) {
 }
 
 let renovRows = [];
+let renovLimite = 10;
 function pintar() {
   const depto = $("#sDepto").value;
   const f = (x) => !depto || x.departamento_entidad === depto;
@@ -113,12 +108,13 @@ function pintar() {
   $("#abiertos").innerHTML = ab.length ? ab.slice(0, 12).map((x) => {
     const u = ultimo.get(x.nit_entidad);
     const h = (new Date(x.fecha_de_recepcion_de) - new Date()) / 36e5;
-    const cierre = h < 24 ? "Cierra hoy" : `Cierra en ${Math.ceil(h / 24)} días`;
+    const fc = new Date(x.fecha_de_recepcion_de);
+    const cierre = h < 24 ? `Cierra hoy · ${fc.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}` : `Cierra en ${Math.ceil(h / 24)} días · ${fc.toLocaleDateString("es-CO", { day: "numeric", month: "short" })}`;
     return `<li class="card">
-      <div class="card__top"><span class="tag">${esc(x.modalidad_de_contratacion)}</span><span class="due${h < 72 ? " due--pronto" : ""}">${cierre} · ${fechaCorta(x.fecha_de_recepcion_de)}</span></div>
-      <h3 class="card__title"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(oracion(x.nombre_del_procedimiento))}</a></h3>
-      <p class="card__ent">${esc(oracion(x.entidad))} · ${esc(x.departamento_entidad)} · <strong>${pesos(x.valor)}</strong></p>
-      <p class="ultimo">${u ? `Última vez ganó <strong>${esc(oracion(u.nombre_del_proveedor))}</strong> por ${pesos(u.valor)} (${fechaCorta(u.fecha_adjudicacion)})` : "Sin adjudicaciones recientes de este sector en la entidad"}</p>
+      <div class="card__top"><span class="tag">${esc(x.modalidad_de_contratacion)}</span><span class="due${h < 24 ? " due--urgente" : h < 72 ? " due--pronto" : ""}">${cierre}</span></div>
+      <h3 class="card__title"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(tituloProceso(x.nombre_del_procedimiento))}</a></h3>
+      <p class="card__ent">${esc(nombrePropio(x.entidad))} · ${esc(x.departamento_entidad)} · <strong>${pesos(x.valor)}</strong></p>
+      <p class="ultimo">${u ? `Última vez ganó <strong>${esc(nombrePropio(u.nombre_del_proveedor))}</strong> por ${pesos(u.valor)} (${fechaCorta(u.fecha_adjudicacion)})` : "Sin adjudicaciones recientes de este sector en la entidad"}</p>
     </li>`;
   }).join("") + (ab.length > 12 ? `<li class="mas"><a class="btn btn--secondary btn--sm" href="app.html?kw=${encodeURIComponent(sectores[clave].kwRadar)}${depto ? "&depto=" + encodeURIComponent(depto) : ""}">Ver los ${ab.length} en el radar</a></li>` : "")
     : `<li class="empty">No hay procesos de este sector abiertos hoy${depto ? " en " + esc(depto) : ""}.</li>`;
@@ -132,13 +128,15 @@ function pintar() {
     .filter((r) => r.est >= desde && r.est <= lim)
     .sort((a, b) => a.est - b.est);
   $("#renov").innerHTML = renovRows.length
-    ? `<thead><tr><th scope="col">Entidad</th><th scope="col">Departamento</th><th scope="col">Ganó la última vez</th><th scope="col">Valor anterior</th><th scope="col">Adjudicado</th><th scope="col">Renovación estimada</th></tr></thead><tbody>` +
-      renovRows.slice(0, 60).map(({ x, est }) => `<tr>
-        <td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(oracion(x.entidad))}</a>${abiertasEnt.has(x.nit_entidad) ? ' <span class="tag tag--pyme">Ya publicó</span>' : ""}</td>
-        <td>${esc(x.departamento_entidad)}</td><td>${esc(oracion(x.nombre_del_proveedor))}</td>
+    ? `<thead><tr><th scope="col">Entidad · contrato anterior</th><th scope="col">Departamento</th><th scope="col">Ganó la última vez</th><th scope="col">Valor anterior</th><th scope="col">Adjudicado</th><th scope="col">Renovación estimada</th></tr></thead><tbody>` +
+      renovRows.slice(0, renovLimite).map(({ x, est }) => `<tr>
+        <td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(nombrePropio(x.entidad))}</a>${abiertasEnt.has(x.nit_entidad) ? ' <span class="tag tag--pyme">Ya publicó</span>' : ""}</td>
+        <td>${esc(x.departamento_entidad)}</td><td>${esc(nombrePropio(x.nombre_del_proveedor))}</td>
         <td class="num">${pesos(x.valor)}</td><td>${fechaCorta(x.fecha_adjudicacion)}</td>
         <td><strong>${est < hoy ? "Ya debería salir" : est.toLocaleDateString("es-CO", { month: "long", year: "numeric" })}</strong></td></tr>`).join("") + "</tbody>"
     : `<tbody><tr><td class="empty">No hay renovaciones estimadas en los próximos 90 días${depto ? " en " + esc(depto) : ""}.</td></tr></tbody>`;
+  $("#masRenov").hidden = renovRows.length <= renovLimite;
+  $("#masRenov").textContent = `Ver ${Math.min(20, renovRows.length - renovLimite)} más de ${renovRows.length}`;
   $("#csvRenov").disabled = !renovRows.length;
   $("#csvRenov").textContent = renovRows.length ? `Descargar lista (${renovRows.length} entidades, CSV)` : "Descargar lista (CSV)";
 
@@ -147,7 +145,7 @@ function pintar() {
     const lista = [...grupos.values()].sort((a, b) => b.v - a.v).slice(0, 8);
     const tot = [...grupos.values()].reduce((s, g) => s + g.v, 0) || 1;
     $(sel).innerHTML = lista.length ? lista.map((g) => `<li>
-      <div class="barras__fila"><span>${esc(oracion(g.nombre))}</span><span class="num">${Math.round((g.v / tot) * 100)} %</span></div>
+      <div class="barras__fila"><span>${esc(nombrePropio(g.nombre))}</span><span class="num">${Math.round((g.v / tot) * 100)} %</span></div>
       <div class="barras__bar"><i style="width:${Math.max(2, (g.v / lista[0].v) * 100)}%"></i></div>
       <p class="barras__sub">${pesos(g.v)} · ${g.n} ${etiqueta}${g.n === 1 ? "" : "s"}</p></li>`).join("") : '<li class="empty">Sin datos.</li>';
   };
@@ -166,6 +164,8 @@ $("#csvRenov").addEventListener("click", () => {
   a.download = `renovaciones-${clave}-${$("#sDepto").value || "colombia"}.csv`.toLowerCase().replace(/\s+/g, "-");
   document.body.appendChild(a); a.click(); a.remove();
 });
+
+$("#masRenov").addEventListener("click", () => { renovLimite += 20; pintar(); });
 
 // Selector de sector
 const sSel = $("#sSector");

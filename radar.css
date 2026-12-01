@@ -1,13 +1,16 @@
 /* Tokens: radar-licitaciones/DESIGN.md (Corporativo premium) */
 :root {
-  --paper: #F5F4F0; --sheet: #FFFFFF; --ink: #141414; --ink-2: #5E5E5A;
-  --line: #E5E3DE; --line-strong: #CFCCC5; --primary: #2440C8; --primary-hover: #1B33A6;
-  --primary-soft: #EEF1FD; --mark: #DCE3FB; --warning: #9A5B00; --warning-soft: #FFF4E0;
-  --error: #B42318; --error-soft: #FDEEEA; --ok: #1E7A45; --ok-soft: #E8F5EC; --focus: #2440C8;
-  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --paper: #F4F6FA; --paper-2: #EEF2F8; --sheet: #FFFFFF; --ink: #0E1630; --ink-2: #4A5470;
+  --line: #DDE3EE; --line-strong: #C3CCDC; --primary: #2B47D9; --primary-hover: #1F36B5;
+  --primary-soft: #E8EDFF; --mark: #DCE4FF; --brand-ink: #0B1533; --signal: #C8F169;
+  --warning: #A15C00; --warning-soft: #FFF3DC; --error: #C0262D; --error-soft: #FDECEC;
+  --ok: #13733A; --ok-soft: #E7F6EC; --focus: #2B47D9;
+  --data-1: #2B47D9; --data-2: #7C93F0; --data-track: #E6EBF4;
+  --font-display: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-  --r-field: 6px; --r: 8px; --max: 1200px;
+  --font-mono: "Inter", system-ui, sans-serif;
+  --r-field: 8px; --r: 10px; --max: 1200px;
+  --shadow-1: 0 1px 2px rgb(14 22 48 / .06), 0 4px 12px rgb(14 22 48 / .05);
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/26px var(--font-body); -webkit-font-smoothing: antialiased; }

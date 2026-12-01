@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Oportuna · Licitaciones abiertas de SECOP II para tu empresa</title>
   <meta name="description" content="Encuentra en segundos las licitaciones abiertas de SECOP II que encajan con tu empresa: por palabras clave, departamento, modalidad y valor.">
-  <meta name="theme-color" content="#FBF8F2">
+  <meta name="theme-color" content="#F4F6FA">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="radar.css?v=7">
-  <link rel="stylesheet" href="tema.css?v=8">
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Inter:opsz,wght@14..32,400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="radar.css?v=9">
+  <link rel="stylesheet" href="tema.css?v=10">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314694A'/%3E%3Ccircle cx='16' cy='16' r='8' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='white'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -49,6 +49,8 @@
 
     <div class="layout" id="vista-buscar" role="tabpanel" aria-labelledby="v-buscar">
       <aside class="filters" aria-label="Filtros">
+        <details class="filtros-det" id="filtrosDet" open>
+        <summary>Buscar y filtrar</summary>
         <form id="filtros" novalidate>
           <label class="field">
             <span>Perfil de sector <i>(opcional)</i></span>
@@ -90,6 +92,7 @@
             <button type="button" class="btn btn--quiet btn--sm" id="limpiar">Limpiar</button>
           </div>
         </form>
+        </details>
       </aside>
 
       <section class="results" id="resultados" tabindex="-1" aria-label="Resultados">
@@ -154,11 +157,16 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>¿Vale la pena presentarse?</button>
         <a class="btn btn--primary btn--sm" data-f="ver" target="_blank" rel="noopener">Ver en SECOP</a>
         <button type="button" class="btn btn--quiet btn--sm" data-f="guardar" aria-pressed="false">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Guardar en tablero</span></button>
-        <button type="button" class="btn btn--quiet btn--sm" data-f="ics">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Agregar al calendario</button>
-        <a class="btn btn--quiet btn--sm" data-f="wa" target="_blank" rel="noopener">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20z"/></svg>Enviar por WhatsApp</a>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Guardar</span></button>
+        <details class="mas">
+          <summary class="btn btn--quiet btn--sm">Más</summary>
+          <div class="mas__menu">
+            <button type="button" class="btn btn--quiet btn--sm" data-f="ics">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Agregar al calendario</button>
+            <a class="btn btn--quiet btn--sm" data-f="wa" target="_blank" rel="noopener">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20z"/></svg>Enviar por WhatsApp</a>
+          </div>
+        </details>
       </div>
       <div class="intel" data-f="intel" hidden aria-live="polite"></div>
     </li>
@@ -183,8 +191,9 @@
     </li>
   </template>
 
-  <script src="config.js?v=5"></script>
-  <script src="sectores.js?v=5"></script>
-  <script src="radar.js?v=7"></script>
+  <script src="config.js?v=9"></script>
+  <script src="sectores.js?v=9"></script>
+  <script src="util.js?v=9"></script>
+  <script src="radar.js?v=9"></script>
 </body>
 </html>

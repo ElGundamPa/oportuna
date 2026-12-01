@@ -52,14 +52,6 @@ function resaltar(texto, kws) {
   for (const [a, b] of marcas) { if (a < last) continue; out += esc(texto.slice(last, a)) + "<mark>" + esc(texto.slice(a, b)) + "</mark>"; last = b; }
   return out + esc(texto.slice(last));
 }
-// Los títulos de SECOP suelen venir en MAYÚSCULAS: se pasan a tipo oración para leerse mejor
-function oracion(s) {
-  const letras = String(s || "").replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "");
-  const mayus = letras.replace(/[^A-ZÁÉÍÓÚÑ]/g, "").length;
-  if (!letras || mayus / letras.length < 0.7) return s;
-  const t = s.toLocaleLowerCase("es-CO");
-  return t.charAt(0).toLocaleUpperCase("es-CO") + t.slice(1);
-}
 function ahoraLocal() {
   const d = new Date();
   return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19);
@@ -92,7 +84,7 @@ async function cargar() {
   }
   // Un proceso puede venir repetido por lotes; nos quedamos con uno por ID
   const vistos = new Map();
-  for (const x of out) if (!vistos.has(x.id_del_proceso)) vistos.set(x.id_del_proceso, x);
+  for (const x of out) { const k = claveProceso(x); if (!vistos.has(k)) vistos.set(k, x); }
   return [...vistos.values()].map((x) => ({
     ...x,
     valor: Number(x.precio_base) || 0,
@@ -218,8 +210,8 @@ function htmlIntel(x, a) {
       <div><dt>Se adjudica al</dt><dd>${a.medRatio ? pct(a.medRatio) + " del presupuesto" : "—"}</dd></div>
     </dl>
     ${ofertaSug ? `<p class="intel__tip">Aquí los contratos suelen adjudicarse al ${pct(a.medRatio)} del presupuesto. En este proceso eso sería unos <strong>${ofertaSug}</strong>. Es una referencia, no una garantía de ganar.</p>` : ""}
-    ${a.top.length ? `<p class="intel__h">Quién gana aquí</p><ol class="intel__list">${a.top.map((g) => `<li>${esc(oracion(g.nombre || "Sin nombre"))} <span>${g.n} ${g.n === 1 ? "vez" : "veces"}</span></li>`).join("")}</ol>` : ""}
-    ${a.parecidos.length ? `<p class="intel__h">Contratos parecidos que ya adjudicó</p><ul class="intel__list">${a.parecidos.map((f) => `<li>${esc(oracion(f.nombre_del_procedimiento).slice(0, 110))}… <span>${pesosCortos(Number(f.valor_total_adjudicacion))} · ${esc(oracion(f.nombre_del_proveedor || ""))}</span></li>`).join("")}</ul>` : ""}
+    ${a.top.length ? `<p class="intel__h">Quién gana aquí</p><ol class="intel__list">${a.top.map((g) => `<li>${esc(nombrePropio(g.nombre || "Sin nombre"))} <span>${g.n} ${g.n === 1 ? "vez" : "veces"}</span></li>`).join("")}</ol>` : ""}
+    ${a.parecidos.length ? `<p class="intel__h">Contratos parecidos que ya adjudicó</p><ul class="intel__list">${a.parecidos.map((f) => `<li>${esc(oracion(f.nombre_del_procedimiento).slice(0, 110))}… <span>${pesosCortos(Number(f.valor_total_adjudicacion))} · ${esc(nombrePropio(f.nombre_del_proveedor || ""))}</span></li>`).join("")}</ul>` : ""}
     <p class="intel__src">Calculado con adjudicaciones de SECOP II de esta entidad, en esta modalidad, de los últimos 24 meses.</p>`;
 }
 
@@ -242,7 +234,8 @@ function pintar() {
   const f = leerFiltros();
   const { res, kws } = aplicar(f);
   ultimo = { res, f };
-  $("#abrirReporte").disabled = !res.length;
+  $("#abrirReporte").disabled = !res.length || !lista(f.kw).length;
+  $("#abrirReporte").title = lista(f.kw).length ? "" : "Escribe qué vende tu cliente para armar su reporte";
   const ol = $("#lista");
   ol.innerHTML = "";
   const total = res.reduce((s, r) => s + (r.x.valor < 1e12 ? r.x.valor : 0), 0);
@@ -263,13 +256,13 @@ function pintar() {
     const c = cierre(x.fecha_de_recepcion_de);
     g("cierre").textContent = c.txt;
     if (c.cls) g("cierre").classList.add(c.cls);
-    g("link").innerHTML = resaltar(oracion(x.nombre_del_procedimiento), kws);
+    g("link").innerHTML = resaltar(tituloProceso(x.nombre_del_procedimiento), kws);
     g("link").href = x.url;
     const lugar = [x.ciudad_entidad, x.departamento_entidad].filter((s) => s && !/^no definido$/i.test(s)).map(esc).join(", ");
-    g("entidad").innerHTML = `${resaltar(x.entidad, kws)}${lugar ? " · " + lugar : ""}`;
+    g("entidad").innerHTML = `${resaltar(nombrePropio(x.entidad), kws)}${lugar ? " · " + lugar : ""}`;
     g("valor").textContent = pesosCortos(x.valor);
     g("interesados").textContent = x.interesados ? `${x.interesados} empresa${x.interesados > 1 ? "s" : ""}` : "Nadie aún";
-    g("duracion").textContent = x.duracion ? `${x.duracion} ${x.unidad_de_duracion || ""}`.trim() : "Sin dato";
+    g("duracion").textContent = duracionTxt(x.duracion, x.unidad_de_duracion);
     g("ver").href = x.url;
     g("ver").setAttribute("aria-label", `Ver en SECOP: ${x.nombre_del_procedimiento}`);
     const msg = `Mira esta licitación: ${x.nombre_del_procedimiento}\n${x.entidad} · ${pesosCortos(x.valor)}\n${c.txt}\n${x.url}`;
@@ -356,7 +349,7 @@ $("#generarReporte").addEventListener("click", async (e) => {
     ...elegidos.flatMap((it, i) => [
       ``,
       `${i + 1}. ${corto(it.x.nombre_del_procedimiento)}`,
-      `   ${oracion(it.x.entidad)} · ${pesosCortos(it.x.valor)} · cierra ${fechaCorta(it.x.fecha_de_recepcion_de)}`,
+      `   ${nombrePropio(it.x.entidad)} · ${pesosCortos(it.x.valor)} · cierra ${fechaCorta(it.x.fecha_de_recepcion_de)}`,
       `   ${EMOJI[it.v.cls]} ${razon(it)}`,
       `   ${it.x.url}`,
     ]),
@@ -371,7 +364,7 @@ $("#generarReporte").addEventListener("click", async (e) => {
     <p class="muted">${esc(sector)} · ${esc(zona)} · ${fmt.format(ultimo.res.length)} procesos abiertos · generado el ${new Date().toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })}</p>
     ${elegidos.map((it, i) => `<div class="rep__item">
       <strong>${i + 1}. ${esc(corto(it.x.nombre_del_procedimiento, 140))}</strong>
-      <span>${esc(oracion(it.x.entidad))} · ${pesosCortos(it.x.valor)} · cierra ${esc(fechaCorta(it.x.fecha_de_recepcion_de))}</span>
+      <span>${esc(nombrePropio(it.x.entidad))} · ${pesosCortos(it.x.valor)} · cierra ${esc(fechaCorta(it.x.fecha_de_recepcion_de))}</span>
       <span>${EMOJI[it.v.cls]} ${esc(it.v.titulo)}: ${esc(razon(it))}</span>
       <a href="${esc(it.x.url)}" target="_blank" rel="noopener">Ver en SECOP</a>
     </div>`).join("")}
@@ -442,7 +435,7 @@ function alternarGuardado(x, btn) {
 }
 function marcarBoton(btn, on) {
   btn.setAttribute("aria-pressed", on);
-  btn.querySelector("span").textContent = on ? "Guardado en tablero ✓" : "Guardar en tablero";
+  btn.querySelector("span").textContent = on ? "Guardado ✓" : "Guardar";
 }
 function pintarTablero() {
   const t = leerTablero();
@@ -465,7 +458,7 @@ function pintarTablero() {
       const x = it.x;
       g("titulo").textContent = corto(x.nombre_del_procedimiento, 110);
       g("titulo").href = x.url;
-      g("meta").textContent = `${oracion(x.entidad)} · ${pesosCortos(x.valor)}`;
+      g("meta").textContent = `${nombrePropio(x.entidad)} · ${pesosCortos(x.valor)}`;
       const vencido = new Date(x.fecha_de_recepcion_de) < new Date();
       const c = vencido ? { txt: "Cierre ya pasó · " + fechaCorta(x.fecha_de_recepcion_de), cls: "" } : cierre(x.fecha_de_recepcion_de);
       g("cierre").textContent = c.txt;
@@ -595,7 +588,9 @@ $("#limpiar").addEventListener("click", () => { form.reset(); mostrados = PAGINA
     const hora = new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
     $("#estado").textContent = `${fmt.format(todos.length)} procesos abiertos · actualizado ${hora}`;
     const hoy = new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
-    $("#hoy").textContent = `Hoy, ${hoy} · ${fmt.format(todos.length)} procesos abiertos en SECOP II`;
+    $("#hoy").textContent = `Hoy, ${hoy}`;
+    $("#estado").textContent = `SECOP II · actualizado ${hora}`;
+    if (matchMedia("(max-width: 959px)").matches && !qs.get("kw")) $("#filtrosDet").open = false;
     pintar();
   } catch (err) {
     $("#estado").textContent = "No se pudo conectar con SECOP II";

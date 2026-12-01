@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panorama del sector · Oportuna</title>
   <meta name="description" content="Panorama de contratación pública por sector en SECOP II: procesos abiertos, quién gana, qué entidades compran y renovaciones próximas.">
-  <meta name="theme-color" content="#FBF8F2">
+  <meta name="theme-color" content="#F4F6FA">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="radar.css?v=7">
-  <link rel="stylesheet" href="sector.css?v=7">
-  <link rel="stylesheet" href="tema.css?v=8">
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Inter:opsz,wght@14..32,400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="radar.css?v=9">
+  <link rel="stylesheet" href="sector.css?v=9">
+  <link rel="stylesheet" href="tema.css?v=10">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314694A'/%3E%3Ccircle cx='16' cy='16' r='8' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='white'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -55,7 +55,8 @@
         <p class="muted">Entidades que contrataron hace cerca de un año y probablemente vuelvan a contratar en los próximos 90 días. Llegar antes de que publiquen el proceso es la ventaja de un comercial.</p>
         <button type="button" class="btn btn--secondary btn--sm" id="csvRenov">Descargar lista (CSV)</button>
       </div>
-      <div class="tabla-wrap"><table class="tabla" id="renov"></table></div>
+      <div class="tabla-wrap" tabindex="0" aria-label="Tabla de renovaciones (desliza para ver más columnas)"><table class="tabla" id="renov"></table></div>
+      <button type="button" class="btn btn--secondary btn--sm more" id="masRenov" hidden>Ver más</button>
       <p class="fuente">Estimación: fecha de adjudicación anterior + ciclo de 12 meses (o la duración del contrato, si está registrada). No es un anuncio de la entidad.</p>
     </section>
 
@@ -73,7 +74,8 @@
 
   <footer class="footer"><div class="wrap"><p>Fuente: datos abiertos de SECOP II (Colombia Compra Eficiente). Las cifras dependen de cómo cada entidad registra sus procesos. Oportuna no es una entidad del Estado.</p></div></footer>
 
-  <script src="sectores.js?v=5"></script>
-  <script src="sector.js?v=7"></script>
+  <script src="sectores.js?v=9"></script>
+  <script src="util.js?v=9"></script>
+  <script src="sector.js?v=9"></script>
 </body>
 </html>

@@ -14,32 +14,29 @@ function pesos(n) {
   if (n >= 1e6) return "$ " + (n / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " M";
   return "$ " + fmt.format(n);
 }
-function oracion(s) {
-  const l = String(s || "").replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "");
-  if (!l || l.replace(/[^A-ZÁÉÍÓÚÑ]/g, "").length / l.length < 0.7) return s;
-  const t = s.toLocaleLowerCase("es-CO"); return t.charAt(0).toLocaleUpperCase("es-CO") + t.slice(1);
-}
 const WHERE_ABIERTOS = () => `modalidad_de_contratacion in (${MODS.map((m) => `'${m}'`).join(",")}) AND fecha_de_recepcion_de > '${ahora()}' AND estado_del_procedimiento not in ('Cancelado','Suspendido','Borrador')`;
 
 /* ---------- configuración: contacto y precios ---------- */
 (function () {
+  // Sin número de WhatsApp configurado, los botones de contacto se ocultan (nada de botones que no llevan a ningún lado)
   document.querySelectorAll("[data-wa]").forEach((a) => {
     const link = C.waLink(a.dataset.wa);
-    if (link) { a.href = link; a.target = "_blank"; a.rel = "noopener"; }
+    if (link) { a.href = link; a.target = "_blank"; a.rel = "noopener"; } else a.hidden = true;
   });
-  if (!C.waLink("")) $("#contactoAviso").textContent = "Contacto por WhatsApp disponible muy pronto.";
+  if (!C.waLink("")) $("#contactoAviso").textContent = "";
   $("#pruebaTxt").textContent = `Prueba el plan Pyme ${C.diasPrueba} días gratis, sin tarjeta. Cancela cuando quieras.`;
   const check = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $("#planes").innerHTML = C.planes.map((p) => {
     const precio = p.precio === 0 ? "$ 0" : p.precio ? "$ " + fmt.format(p.precio) : "—";
-    const cta = p.proximamente
-      ? `<a class="btn btn--secondary" href="${C.waLink("Hola, quiero que me avisen cuando salga el plan Pro de Oportuna.") || "#contacto"}">Avísame cuando salga</a>`
-      : p.precio === 0
-        ? `<a class="btn btn--secondary" href="app.html">Usar gratis</a>`
-        : `<a class="btn btn--primary" href="${C.waLink(`Hola, quiero probar ${C.diasPrueba} días el plan ${p.nombre} de Oportuna.`) || "#contacto"}">Probar ${C.diasPrueba} días gratis</a>`;
+    const wa = p.proximamente ? C.waLink("Hola, quiero que me avisen cuando salga el plan Pro de Oportuna.") : C.waLink(`Hola, quiero probar ${C.diasPrueba} días el plan ${p.nombre} de Oportuna.`);
+    const cta = p.precio === 0
+      ? `<a class="btn btn--secondary" href="app.html">Usar gratis</a>`
+      : p.proximamente
+        ? (wa ? `<a class="btn btn--secondary" href="${wa}">Avísame cuando salga</a>` : `<p class="plan__pronto">Disponible pronto</p>`)
+        : (wa ? `<a class="btn btn--primary" href="${wa}">Probar ${C.diasPrueba} días gratis</a>` : `<a class="btn btn--primary" href="app.html">Empezar gratis</a>`);
     return `<article class="plan${p.destacado ? " plan--dest" : ""}">
-      <div class="plan__name"><h3>${esc(p.nombre)}</h3>${p.destacado ? '<span class="tag tag--pyme">Recomendado</span>' : p.proximamente ? '<span class="tag">Próximamente</span>' : ""}</div>
-      <p class="plan__price">${precio} ${p.precio ? `<small>${esc(p.sufijo || "/ mes")}</small>` : ""}</p>
+      <div class="plan__name"><h3>${esc(p.nombre)}</h3>${p.destacado ? '<span class="tag tag--pyme">Recomendado</span>' : ""}</div>
+      <p class="plan__price">${p.proximamente ? "Pronto" : precio} <small>${esc(p.proximamente ? "precio por definir" : p.sufijo || "al mes")}</small></p>
       <p class="muted">${esc(p.nota)}</p>
       <ul>${p.incluye.map((i) => `<li>${check}<span>${esc(i)}</span></li>`).join("")}</ul>
       ${cta}
@@ -62,8 +59,10 @@ const WHERE_ABIERTOS = () => `modalidad_de_contratacion in (${MODS.map((m) => `'
     $("#sValor").textContent = fmt.format(Number(ab[0].v));
     const pct = Math.round((Number(solo[0].n) / Number(tot[0].n)) * 100);
     $("#sSolo").textContent = pct + " %";
-    $("#dSolo").textContent = `el ${pct} % (${fmt.format(Number(solo[0].n))} de ${fmt.format(Number(tot[0].n))})`;
-    $("#sFuente").textContent = `Datos en vivo de SECOP II (datos.gov.co), consultados a las ${new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}.`;
+    $("#dSolo").textContent = `el ${pct} %`;
+    $("#dNum").textContent = pct + " %";
+    $("#dSrc").textContent = `${fmt.format(Number(solo[0].n))} de ${fmt.format(Number(tot[0].n))} procesos de mínima cuantía adjudicados en ${anio} tuvieron un solo oferente.`;
+    $("#sFuente").textContent = `Datos en vivo de SECOP II (datos.gov.co), consultados a las ${new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}`;
   } catch {
     $("#sFuente").textContent = "No pudimos consultar SECOP II en este momento. Recarga la página en unos minutos.";
   }
@@ -79,7 +78,7 @@ async function cargarAbiertos() {
     if (lote.length < 5000) break;
   }
   const m = new Map();
-  out.forEach((x) => m.has(x.id_del_proceso) || m.set(x.id_del_proceso, { ...x, valor: Number(x.precio_base) || 0, url: x.urlproceso?.url || "", _t: norm(x.nombre_del_procedimiento), _d: norm(x.descripci_n_del_procedimiento) }));
+  out.forEach((x) => m.has(claveProceso(x)) || m.set(claveProceso(x), { ...x, valor: Number(x.precio_base) || 0, url: x.urlproceso?.url || "", _t: norm(x.nombre_del_procedimiento), _d: norm(x.descripci_n_del_procedimiento) }));
   return [...m.values()];
 }
 async function intel(x) {
@@ -99,6 +98,7 @@ async function buscar(e) {
   e?.preventDefault();
   const kws = norm($("#dKw").value).split(",").map((s) => s.trim()).filter(Boolean);
   const depto = $("#dDepto").value;
+  if (!abiertos.length) { $("#dEstado").textContent = "Cargando procesos de SECOP II… tu búsqueda sale en un momento."; pendiente = $("#dDepto").value; return; }
   if (!kws.length) { $("#dEstado").textContent = "Escribe al menos una palabra, por ejemplo «aseo» o «papelería»."; $("#dKw").focus(); return; }
   const res = abiertos
     .filter((x) => !depto || x.departamento_entidad === depto)
@@ -112,8 +112,8 @@ async function buscar(e) {
   const top = res.slice(0, 4).map((r) => r.x);
   $("#dLista").innerHTML = top.map((x, i) => `<li class="card">
       <div class="card__top"><span class="tag">${esc(x.modalidad_de_contratacion)}</span>${x.modalidad_de_contratacion === "Mínima cuantía" ? '<span class="tag tag--pyme">Ideal para pymes</span>' : ""}<span class="due">${cierreTxt(x.fecha_de_recepcion_de)}</span></div>
-      <h3 class="card__title"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(oracion(x.nombre_del_procedimiento))}</a></h3>
-      <p class="card__ent">${esc(oracion(x.entidad))} · ${esc(x.departamento_entidad)} · <strong>${pesos(x.valor)}</strong></p>
+      <h3 class="card__title"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(tituloProceso(x.nombre_del_procedimiento))}</a></h3>
+      <p class="card__ent">${esc(nombrePropio(x.entidad))} · ${esc(x.departamento_entidad)} · <strong>${pesos(x.valor)}</strong></p>
       <p class="mini-v v" id="mv${i}">Analizando competencia…</p>
     </li>`).join("");
   const p = new URLSearchParams({ kw: $("#dKw").value }); if (depto) p.set("depto", depto);
@@ -125,8 +125,10 @@ async function buscar(e) {
   });
 }
 $("#demoForm").addEventListener("submit", buscar);
+let pendiente = null;
 document.querySelectorAll(".chips button").forEach((b) => b.addEventListener("click", () => {
   $("#dKw").value = b.dataset.q;
+  if (!abiertos.length) { pendiente = b.dataset.d || ""; $("#dEstado").textContent = "Cargando procesos de SECOP II… tu búsqueda sale en un momento."; return; }
   $("#dDepto").value = b.dataset.d || "";
   buscar();
 }));
@@ -137,6 +139,8 @@ document.querySelectorAll(".chips button").forEach((b) => b.addEventListener("cl
       const o = document.createElement("option"); o.value = o.textContent = d; $("#dDepto").appendChild(o);
     });
     $("#dEstado").textContent = `Listo: ${fmt.format(abiertos.length)} procesos abiertos cargados. Escribe tu sector y presiona Buscar.`;
+    if (pendiente !== null) { $("#dDepto").value = pendiente; pendiente = null; buscar(); }
+    else if ($("#dKw").value.trim()) buscar();
   } catch {
     $("#dEstado").textContent = "No pudimos cargar SECOP II en este momento. Puedes intentar en el radar.";
   }
