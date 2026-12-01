@@ -189,7 +189,7 @@ function analizar(x, filas) {
 }
 
 function veredicto(a) {
-  if (a.n < 5) return { cls: "v--gris", titulo: "Pocos datos", txt: `Esta entidad tiene solo ${a.n} adjudicación${a.n === 1 ? "" : "es"} de este tipo en 2 años. Decide con el pliego.` };
+  if (a.n < 5) return { cls: "v--gris", titulo: "Pocos datos", txt: a.n === 0 ? "Esta entidad no tiene adjudicaciones de este tipo en los últimos 2 años. Decide con el pliego." : `Esta entidad solo tiene ${a.n} ${a.n === 1 ? "adjudicación" : "adjudicaciones"} de este tipo en 2 años. Decide con el pliego.` };
   if (a.concentracion >= 0.5 && a.top[0]?.n >= 4)
     return { cls: "v--rojo", titulo: "Cuidado", txt: `Un mismo proveedor ganó ${a.top[0].n} de ${a.n} procesos. Revisa si los requisitos favorecen a alguien antes de invertir tiempo.` };
   if ((a.pctSolo ?? 0) >= 0.4 || (a.medOfer ?? 9) <= 2)
