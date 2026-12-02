@@ -44,12 +44,12 @@ async function cargar() {
   const [abiertos, adj] = await Promise.all([
     todo({
       $select: "id_del_proceso,entidad,nit_entidad,departamento_entidad,ciudad_entidad,nombre_del_procedimiento,modalidad_de_contratacion,precio_base,fecha_de_recepcion_de,urlproceso",
-      $where: `${MODS} AND ${whereSector(S)} AND fecha_de_recepcion_de > '${localISO(ahora)}' AND estado_del_procedimiento not in ('Cancelado','Suspendido','Borrador')`,
+      $where: `${S.todasModalidades ? "" : MODS + " AND "}${whereSector(S)} AND fecha_de_recepcion_de > '${localISO(ahora)}' AND estado_del_procedimiento not in ('Cancelado','Suspendido','Borrador')`,
       $order: "fecha_de_recepcion_de ASC",
     }),
     todo({
       $select: "id_del_proceso,entidad,nit_entidad,departamento_entidad,ciudad_entidad,nombre_del_procedimiento,nombre_del_proveedor,nit_del_proveedor_adjudicado,valor_total_adjudicacion,fecha_adjudicacion,duracion,unidad_de_duracion,urlproceso",
-      $where: `adjudicado='Si' AND ${MODS} AND ${whereSector(S)} AND fecha_adjudicacion >= '${localISO(hace15)}'`,
+      $where: `adjudicado='Si' AND ${S.todasModalidades ? "" : MODS + " AND "}${whereSector(S)} AND fecha_adjudicacion >= '${localISO(hace15)}'`,
       $order: "fecha_adjudicacion DESC",
     }),
   ]);
@@ -142,15 +142,18 @@ function pintar() {
 
   // Barras
   const barras = (sel, grupos, etiqueta) => {
-    const lista = [...grupos.values()].sort((a, b) => b.v - a.v).slice(0, 8);
-    const tot = [...grupos.values()].reduce((s, g) => s + g.v, 0) || 1;
+    // Si la mayoría de contratos no registra valor (ej. corredores que cobran comisión), se mide por número de contratos
+    const porN = adj12.filter((x) => x.valor > 0).length < adj12.length / 2;
+    const m = (g) => (porN ? g.n : g.v);
+    const lista = [...grupos.values()].sort((a, b) => m(b) - m(a) || b.n - a.n).slice(0, 8);
+    const tot = [...grupos.values()].reduce((s, g) => s + m(g), 0) || 1;
     $(sel).innerHTML = lista.length ? lista.map((g) => `<li>
-      <div class="barras__fila"><span>${esc(nombrePropio(g.nombre))}</span><span class="num">${Math.round((g.v / tot) * 100)} %</span></div>
-      <div class="barras__bar"><i style="width:${Math.max(2, (g.v / lista[0].v) * 100)}%"></i></div>
-      <p class="barras__sub">${pesos(g.v)} · ${g.n} ${etiqueta}${g.n === 1 ? "" : "s"}</p></li>`).join("") : '<li class="empty">Sin datos.</li>';
+      <div class="barras__fila"><span>${esc(nombrePropio(g.nombre))}</span><span class="num">${Math.round((m(g) / tot) * 100)} %</span></div>
+      <div class="barras__bar"><i style="width:${Math.max(2, (m(g) / (m(lista[0]) || 1)) * 100)}%"></i></div>
+      <p class="barras__sub">${porN ? "" : pesos(g.v) + " · "}${g.n} ${etiqueta}${g.n === 1 ? "" : "s"}</p></li>`).join("") : '<li class="empty">Sin datos.</li>';
   };
   const idValido = (v) => v && !/no definido|^0$/i.test(String(v).trim());
-  const agrupar = (key, nombre) => { const m = new Map(); adj12.filter(valido).forEach((x) => { const k = idValido(x[key]) ? x[key] : "n:" + String(x[nombre]).trim().toUpperCase(); const g = m.get(k) || { nombre: x[nombre], v: 0, n: 0 }; g.v += x.valor; g.n++; m.set(k, g); }); return m; };
+  const agrupar = (key, nombre) => { const m = new Map(); adj12.filter((x) => x.valor < VALOR_MAX && !/^no definido$/i.test(String(x[nombre] || "").trim())).forEach((x) => { const k = idValido(x[key]) ? x[key] : "n:" + String(x[nombre]).trim().toUpperCase(); const g = m.get(k) || { nombre: x[nombre], v: 0, n: 0 }; g.v += x.valor; g.n++; m.set(k, g); }); return m; };
   barras("#ganan", agrupar("nit_del_proveedor_adjudicado", "nombre_del_proveedor"), "contrato");
   barras("#compran", agrupar("nit_entidad", "entidad"), "contrato");
 }

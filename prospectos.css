@@ -1,0 +1,23 @@
+.p-controls { grid-template-columns: 1fr 1fr 1.4fr; max-width: 900px; }
+@media (max-width: 759px) { .p-controls { grid-template-columns: 1fr; } }
+.p-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.p-head .muted { color: var(--ink-2); max-width: 70ch; }
+.plist { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.pcard { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-1); padding: 18px 20px; display: grid; gap: 10px; }
+.pcard__top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pcard__top .fecha { margin-left: auto; font: 600 13px/18px var(--font-body); color: var(--ink-2); }
+.pcard__nombre { font: 700 17px/24px var(--font-body); color: var(--ink); }
+.pcard__sub { font-size: 14px; line-height: 21px; color: var(--ink-2); }
+.pcard__obj { font-size: 15px; line-height: 22px; color: var(--ink); }
+.pcard__datos { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.pcard__datos div { display: grid; }
+.pcard__datos dt { font: 500 13px/18px var(--font-body); color: var(--ink-2); }
+.pcard__datos dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.contacto { display: flex; flex-wrap: wrap; gap: 8px; }
+.contacto a, .contacto span { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 8px; background: var(--paper-2); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.contacto a:hover { background: var(--primary-soft); color: var(--primary); }
+.contacto .sin { color: var(--ink-2); font-weight: 500; }
+.contacto svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.nota-datos { margin: 32px 0 48px; font-size: 13px; line-height: 19px; color: var(--ink-2); max-width: 90ch; }
+@media (max-width: 759px) { .contacto a, .contacto span { min-height: 44px; } }
+.contacto .sin { background: transparent; padding: 0 4px 0 0; min-height: 40px; }
