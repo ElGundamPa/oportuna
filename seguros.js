@@ -107,17 +107,18 @@ Para legalizarlo, la entidad les va a pedir las garantías del contrato (${poliz
 }
 
 /* ---------- antes de firmar (antes.js) ---------- */
-window.ANTES_CFG = { modo: "seguros", key: KEY, keyf: KEYF, lista: "#eLista", mas: "#eMas", riesgo, polizas, estados: ["Por contactar", "Contactado", "Interesado", "Póliza emitida", "Descartado"], alCambiar: () => pintarKpis() };
-let est = null;
+window.ANTES_CFG = { espacio: "seguros", modo: "seguros", key: KEY, keyf: KEYF, lista: "#eLista", mas: "#eMas", riesgo, polizas, estados: ["Por contactar", "Contactado", "Interesado", "Póliza emitida", "Descartado"], alCambiar: () => pintarKpis() };
+let est = null, sufijoFuente = "";
 
 /* ---------- datos y pintura ---------- */
 let todos = [], ver = PAGINA;
 const seguimiento = () => leer(KEY, {});
 async function cargar() {
   const depto = $("#aDepto").value;
+  await Equipo.traer("seguros", KEY).catch(() => false);
   $("#aKpis").innerHTML = '<div class="skel-kpi"></div>'.repeat(4);
   est = null;
-  Antes.cargar(depto).then((r) => { est = r; Antes.pintar($("#aRiesgo").value, $("#aEstado").value); $("#eCsv").disabled = false; pintarKpis(); }).catch(() => { $("#eLista").innerHTML = '<li class="empty">No pudimos consultar los procesos en evaluación. Recarga en unos minutos.</li>'; });
+  Antes.cargar(depto).then((r) => { est = r; sufijoFuente = r.fuente === "lista" ? ` · ganadores y evaluación preparados a las ${new Date(r.creada).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}` : ""; if (sufijoFuente && !$("#aFuente").textContent.includes("preparados")) $("#aFuente").textContent += sufijoFuente; Antes.pintar($("#aRiesgo").value, $("#aEstado").value); $("#eCsv").disabled = false; pintarKpis(); }).catch(() => { $("#eLista").innerHTML = '<li class="empty">No pudimos consultar los procesos en evaluación. Recarga en unos minutos.</li>'; });
   cargarViene(depto).catch(() => ($("#aViene").innerHTML = ""));
   await cargarFirmados();
 }
@@ -141,7 +142,7 @@ async function cargarFirmados() {
     return y;
   }).sort((a, b) => b.score - a.score);
   ver = PAGINA;
-  $("#aFuente").textContent = `Datos en vivo de SECOP II · procesos y contratos de más de $50 M con empresas y consorcios · consultado a las ${new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}`;
+  $("#aFuente").textContent = `Datos en vivo de SECOP II · procesos y contratos de más de $50 M con empresas y consorcios · consultado a las ${new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}` + sufijoFuente;
   pintar();
 }
 function pintarKpis() {
@@ -236,6 +237,7 @@ $("#aLista").addEventListener("change", (e) => {
   const s = seguimiento(), id = li.dataset.id;
   s[id] = { ...(s[id] || { estado: "Por contactar", nota: "" }), [e.target.dataset.k]: e.target.value, actualizado: new Date().toISOString() };
   guardar(KEY, s);
+  Equipo.enviar("seguros", id, s[id]);
   if (e.target.dataset.k === "estado") { li.querySelector(".estado-pill").textContent = e.target.value; li.querySelector(".estado-pill").dataset.e = e.target.value; }
 });
 let tn; $("#aLista").addEventListener("input", (e) => {
@@ -266,6 +268,18 @@ $("#aDepto").addEventListener("change", () => cargar().catch(fallo));
 $("#aDias").addEventListener("change", () => cargarFirmados().catch(fallo));
 $("#aMas").addEventListener("click", () => { ver += PAGINA; pintar(); });
 $("#aConfig").addEventListener("click", (e) => { const p = $("#aFirma"); p.hidden = !p.hidden; e.currentTarget.setAttribute("aria-expanded", !p.hidden); });
+const eq = Equipo.estado();
+$("#fEquipo").value = eq.codigo || "";
+if (eq.nombre) $("#fEquipoEstado").textContent = `Conectado al equipo «${eq.nombre}»: el seguimiento se comparte.`;
+$("#fEquipo").addEventListener("change", async () => {
+  const out = $("#fEquipoEstado");
+  out.textContent = "Verificando el código…";
+  const r = await Equipo.conectar($("#fEquipo").value).catch(() => ({ ok: false }));
+  if (!r.ok) { out.textContent = "Ese código no existe. Revísalo con quien coordina el equipo."; return; }
+  out.textContent = r.nombre ? `Conectado al equipo «${r.nombre}»: el seguimiento se comparte.` : "Sin equipo: el seguimiento se guarda solo en este dispositivo.";
+  await Equipo.traer("seguros", KEY).catch(() => false);
+  pintar(); Antes.pintar($("#aRiesgo").value, $("#aEstado").value); pintarKpis();
+});
 const firma = leer(KEYF, {}); $("#fNombre").value = firma.nombre || ""; $("#fEmpresa").value = firma.empresa || "";
 ["#fNombre", "#fEmpresa"].forEach((s) => $(s).addEventListener("input", () => { guardar(KEYF, { nombre: $("#fNombre").value.trim(), empresa: $("#fEmpresa").value.trim() }); pintar(); Antes.pintar($("#aRiesgo").value, $("#aEstado").value); }));
 $("#aCsv").addEventListener("click", () => {

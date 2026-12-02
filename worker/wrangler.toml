@@ -1,0 +1,16 @@
+# Oportuna API. Cuenta temporal: para mudarla, ver MUDANZA.md
+name = "oportuna-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# 6:30 a. m. y 1:00 p. m. hora de Colombia (UTC-5)
+[triggers]
+crons = ["30 11 * * *", "0 18 * * *"]
+
+[vars]
+ORIGENES = "https://elgundampa.github.io,http://localhost:5179"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "oportuna"
+database_id = "ff4dcb83-65b9-4659-893a-8dd601f427eb"

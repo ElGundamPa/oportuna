@@ -25,7 +25,7 @@
   const MODS = "modalidad_de_contratacion not in ('Contratación directa','Contratación régimen especial','Mínima cuantía')";
   const PAG = 10;
 
-  let datos = [], ver = PAG, cargando = false;
+  let datos = [], ver = PAG, cargando = false, fuente = "vivo", creada = "";
   const contactos = new Map();
   const seg = () => leer(C.key, {});
 
@@ -38,6 +38,7 @@
       const s = seg(), id = li.dataset.id;
       s[id] = { ...(s[id] || { estado: "Por contactar", nota: "" }), [e.target.dataset.k]: e.target.value, actualizado: new Date().toISOString() };
       guardar(C.key, s);
+      window.Equipo?.enviar(C.espacio, id, s[id]);
       if (e.target.dataset.k === "estado") { const p = li.querySelector(".estado-pill"); p.textContent = e.target.value; p.dataset.e = e.target.value; C.alCambiar?.(); }
     });
     let tn; L.addEventListener("input", (e) => { if (e.target.dataset.k !== "nota") return; clearTimeout(tn); tn = setTimeout(() => e.target.dispatchEvent(new Event("change", { bubbles: true })), 400); });
@@ -57,7 +58,10 @@
     const hace5 = new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 10) + "T00:00:00";
     const D = depto ? ` AND departamento_entidad='${depto}'` : "";
     const sel = "id_del_proceso,id_del_portafolio,entidad,ciudad_entidad,departamento_entidad,nombre_del_procedimiento,descripci_n_del_procedimiento,modalidad_de_contratacion,precio_base,fecha_de_recepcion_de,fecha_adjudicacion,valor_total_adjudicacion,nombre_del_proveedor,nit_del_proveedor_adjudicado,estado_del_procedimiento,adjudicado,urlproceso";
-    const [ev, adj] = await Promise.all([
+    // 1) Lista preparada por el servidor a las 6:30 a. m. y 1 p. m.; 2) si no hay, consulta en vivo.
+    const snap = await (window.Equipo?.lista(depto) || Promise.resolve(null)).catch(() => null);
+    fuente = snap ? "lista" : "vivo"; creada = snap?.creado || "";
+    const [ev, adj] = snap ? [snap.ev, snap.adj] : await Promise.all([
       q("p6dx-8zbt", { $select: sel, $where: `estado_del_procedimiento='Evaluación' AND adjudicado='No' AND fecha_de_recepcion_de between '${hace25}' and '${ahora}' AND precio_base >= 50000000 AND ${MODS}${D}`, $order: "fecha_de_recepcion_de DESC", $limit: 600 }),
       q("p6dx-8zbt", { $select: sel, $where: `adjudicado='Si' AND fecha_adjudicacion >= '${hace5}' AND valor_total_adjudicacion >= 50000000 AND ${MODS}${D}`, $order: "fecha_adjudicacion DESC", $limit: 600 }),
     ]);
@@ -65,8 +69,8 @@
     for (const x of [...adj, ...ev]) { const k = x.id_del_portafolio || x.id_del_proceso; if (vistos.has(k)) continue; vistos.add(k); procesos.push(x); }
     // Oferentes de cada proceso
     const ids = procesos.map((p) => p.id_del_portafolio).filter(Boolean);
-    const ofertas = [];
-    for (let i = 0; i < ids.length; i += 120) ofertas.push(...(await q("wi7w-2nvm", { $select: "id_del_proceso_de_compra,nit_del_proveedor,nombre_proveedor,valor_de_la_oferta", $where: `id_del_proceso_de_compra in (${ids.slice(i, i + 120).map((x) => `'${x}'`).join(",")})`, $limit: 50000 })));
+    const ofertas = snap ? snap.ofertas : [];
+    if (!snap) for (let i = 0; i < ids.length; i += 120) ofertas.push(...(await q("wi7w-2nvm", { $select: "id_del_proceso_de_compra,nit_del_proveedor,nombre_proveedor,valor_de_la_oferta", $where: `id_del_proceso_de_compra in (${ids.slice(i, i + 120).map((x) => `'${x}'`).join(",")})`, $limit: 50000 })));
     const por = {};
     for (const o of ofertas) {
       const m = (por[o.id_del_proceso_de_compra] ||= new Map());
@@ -90,7 +94,7 @@
       return { ...p, id: "ev:" + (p.id_del_portafolio || p.id_del_proceso), adjudicado, oferentes: of, valor, riesgo: r, prio, url: p.urlproceso?.url || "" };
     }).filter((p) => p.oferentes.length).sort((a, b) => b.prio - a.prio);
     cargando = false;
-    return { evaluacion: ev.length, conOferentes: datos.filter((x) => !x.adjudicado).length, adjudicados: datos.filter((x) => x.adjudicado).length, oferentes: new Set(datos.flatMap((x) => x.oferentes.map((o) => o.nombre.toUpperCase()))).size };
+    return { fuente, creada, evaluacion: ev.length, conOferentes: datos.filter((x) => !x.adjudicado).length, adjudicados: datos.filter((x) => x.adjudicado).length, oferentes: new Set(datos.flatMap((x) => x.oferentes.map((o) => o.nombre.toUpperCase()))).size };
   }
 
   function filtrados(r, e) { const s = seg(); return datos.filter((x) => (!r || x.riesgo === r) && (!e || (s[x.id]?.estado || "Por contactar") === e)); }

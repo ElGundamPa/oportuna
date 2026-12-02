@@ -49,11 +49,13 @@
 
     <dl class="kpis" id="aKpis"></dl>
 
-    <div class="a-firma-bar"><button type="button" class="btn btn--quiet btn--sm" id="aConfig" aria-expanded="false" aria-controls="aFirma">Mi firma para el guion</button></div>
+    <div class="a-firma-bar"><button type="button" class="btn btn--quiet btn--sm" id="aConfig" aria-expanded="false" aria-controls="aFirma">Mi firma y mi equipo</button></div>
     <div class="a-firma" id="aFirma" hidden>
       <label class="field"><span>Tu nombre</span><input id="fNombre" autocomplete="name" placeholder="Ej: Laura Gómez"></label>
       <label class="field"><span>Tu empresa</span><input id="fEmpresa" autocomplete="organization" placeholder="Ej: tu ARL"></label>
-      <p class="fuente">Se guarda solo en este dispositivo y se usa en los guiones de llamada.</p>
+      <label class="field"><span>Código del equipo</span><input id="fEquipo" autocomplete="off" spellcheck="false" placeholder="Ej: piloto-xxxx"></label>
+      <p class="fuente" id="fEquipoEstado" aria-live="polite">Con el código, el estado y las notas los ve todo el equipo. Sin código, se guardan solo en este dispositivo.</p>
+      <p class="fuente">Tu nombre y tu empresa se usan en los guiones de llamada.</p>
     </div>
 
     <div class="views" role="tablist" aria-label="Momento del contrato">
@@ -103,7 +105,8 @@
   <footer class="footer"><div class="wrap"><p>Oportuna organiza información pública de SECOP II. No es una entidad del Estado ni representa a ninguna ARL.</p></div></footer>
 
   <script src="util.js?v=16"></script>
-  <script src="antes.js?v=6"></script>
-  <script src="arl.js?v=6"></script>
+  <script src="equipo.js?v=1"></script>
+  <script src="antes.js?v=7"></script>
+  <script src="arl.js?v=8"></script>
 </body>
 </html>

@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+.clave-admin
+.codigo-piloto
+*.sql.bak
+respaldo-*.sql
