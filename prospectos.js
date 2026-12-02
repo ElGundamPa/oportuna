@@ -32,7 +32,7 @@ function htmlContacto(c, nombre, lugar) {
   const out = [];
   for (const t of telefonos(c.telefono)) {
     const movil = /^3\d{9}$/.test(t);
-    out.push(`<a href="tel:+57${t}">${ICO.tel}${t.replace(/(\d{3})(\d{3})(\d+)/, "$1 $2 $3")}</a>`);
+    out.push(`<a href="tel:+57${t}">${ICO.tel}${(t.length === 7 ? t.replace(/(\d{3})(\d{4})/, "$1 $2") : t.replace(/(\d{3})(\d{3})(\d+)/, "$1 $2 $3"))}</a>`);
     if (movil) out.push(`<a href="https://wa.me/57${t}" target="_blank" rel="noopener">${ICO.wa}WhatsApp</a>`);
   }
   if (valido(c.correo) && /@/.test(c.correo)) out.push(`<a href="mailto:${esc(c.correo.trim())}">${ICO.mail}${esc(c.correo.trim().toLowerCase())}</a>`);

@@ -143,7 +143,7 @@ function integrantesHTML(c) {
   if (!c || !c.integrantes || c.integrantes.length < 1) return "";
   const e = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const fil = c.integrantes.slice(0, 6).map((i) => {
-    const tels = _cTels(i.telefono).slice(0, 1).map((t) => `<a href="tel:+57${t}">${t.replace(/(\d{3})(\d{3})(\d+)/, "$1 $2 $3")}</a>`);
+    const tels = _cTels(i.telefono).slice(0, 1).map((t) => `<a href="tel:+57${t}">${(t.length === 7 ? t.replace(/(\d{3})(\d{4})/, "$1 $2") : t.replace(/(\d{3})(\d{3})(\d+)/, "$1 $2 $3"))}</a>`);
     const mail = _cMail(i.correo) ? [`<a href="mailto:${e(i.correo.trim())}">${e(i.correo.trim().toLowerCase())}</a>`] : [];
     const pc = Number(i.participacion) > 0 ? ` · ${Number(i.participacion)} %` : "";
     return `<li><span class="integ__n">${e(nombrePropio(i.nombre || ""))}${i.lider ? ' <span class="integ__l">Líder</span>' : ""}<span class="integ__p">${pc}</span></span>${[...tels, ...mail].join("") || '<span class="integ__s">sin contacto</span>'}</li>`;

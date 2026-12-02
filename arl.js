@@ -38,8 +38,8 @@ const RIESGO_TXT = { alto: "Riesgo alto (obra)", medio: "Riesgo medio (operació
 function puntuar(x) {
   const r = { alto: 3, medio: 2, bajo: 1 }[x.riesgo];
   const v = x.valor >= 5e9 ? 3 : x.valor >= 1e9 ? 2.5 : x.valor >= 3e8 ? 2 : x.valor >= 1e8 ? 1.5 : 1;
-  const ini = x.fecha_de_inicio_del_contrato ? (new Date(x.fecha_de_inicio_del_contrato) - new Date()) / 864e5 : null;
-  const u = ini === null ? 1 : ini >= -15 && ini <= 15 ? 2.5 : ini > 15 && ini <= 45 ? 1.8 : ini < -15 ? 0.8 : 1.2;
+  const f = (Date.now() - new Date(x.fecha_de_firma)) / 864e5;
+  const u = f <= 3 ? 3 : f <= 7 ? 2 : f <= 15 ? 1 : 0.5;
   return r * 2 + v + u;
 }
 function porque(x) {
@@ -101,16 +101,27 @@ Vimos que firmaron con ${nombrePropio(x.nombre_entidad)} el contrato para ${cort
 Para ejecutarlo van a necesitar afiliar a su personal a riesgos laborales. Queremos acompañarlos con la afiliación, la clasificación del riesgo y la prevención durante la obra. ¿Con quién podemos coordinar una reunión corta esta semana?`;
 }
 
+/* ---------- antes de arrancar (antes.js) ---------- */
+window.ANTES_CFG = { modo: "arl", soloGrupos: true, key: KEY, keyf: KEYF, lista: "#eLista", mas: "#eMas", riesgo, etiquetaRiesgo: (r) => RIESGO_TXT[r], estados: ["Por contactar", "Contactado", "Interesado", "Afiliado", "Descartado"], alCambiar: () => pintarKpis() };
+let est = null;
+
 /* ---------- datos y pintura ---------- */
 let todos = [], ver = PAGINA;
 const seguimiento = () => leer(KEY, {});
 async function cargar() {
+  const depto = $("#aDepto").value;
+  $("#aKpis").innerHTML = '<div class="skel-kpi"></div>'.repeat(4);
+  est = null;
+  Antes.cargar(depto).then((r) => { est = r; Antes.pintar($("#aRiesgo").value, $("#aEstado").value); $("#eCsv").disabled = false; pintarKpis(); }).catch(() => { $("#eLista").innerHTML = '<li class="empty">No pudimos consultar los procesos en evaluación. Recarga en unos minutos.</li>'; });
+  cargarViene(depto).catch(() => ($("#aViene").innerHTML = ""));
+  await cargarFirmados();
+}
+async function cargarFirmados() {
   const dias = Number($("#aDias").value);
   const desde = new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10) + "T00:00:00";
   const depto = $("#aDepto").value;
   $("#aFuente").textContent = "Consultando SECOP II…";
   $("#aLista").innerHTML = '<li class="skel"></li><li class="skel"></li>';
-  $("#aKpis").innerHTML = '<div class="skel-kpi"></div>'.repeat(4);
   const rows = await q("jbjy-vk9h", {
     $select: "id_contrato,nombre_entidad,departamento,ciudad,proveedor_adjudicado,documento_proveedor,es_grupo,nombre_representante_legal,valor_del_contrato,fecha_de_firma,fecha_de_inicio_del_contrato,objeto_del_contrato,urlproceso",
     $where: `${GRUPO} AND fecha_de_firma >= '${desde}'${depto ? ` AND departamento='${depto}'` : ""}`, $order: "fecha_de_firma DESC", $limit: 3000,
@@ -123,9 +134,22 @@ async function cargar() {
     return y;
   }).sort((a, b) => b.score - a.score);
   ver = PAGINA;
-  $("#aFuente").textContent = `Datos en vivo de SECOP II · contratos firmados por consorcios y uniones temporales · consultado a las ${new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}`;
+  $("#aFuente").textContent = `Datos en vivo de SECOP II · procesos y contratos con consorcios y uniones temporales · consultado a las ${new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}`;
   pintar();
-  cargarViene(depto).catch(() => ($("#aViene").innerHTML = ""));
+}
+function pintarKpis() {
+  const vals = Object.values(seguimiento());
+  const af = vals.filter((x) => x.estado === "Afiliado").length, cont = vals.filter((x) => x.estado && x.estado !== "Por contactar").length;
+  const e = est ? [String(est.adjudicados), "consorcios adjudicados en la última semana"] : ["…", "consultando"];
+  const v = est ? [String(est.conOferentes), `en evaluación · ${est.oferentes} consorcios compitiendo`] : ["…", "consultando"];
+  $("#aKpis").innerHTML = [
+    ["Ganadores por arrancar", ...e],
+    ["Procesos en evaluación", ...v],
+    [`Firmaron (${$("#aDias").value} días)`, fmt.format(todos.length), "consorcios y uniones temporales"],
+    ["Seguimiento del equipo", `${fmt.format(cont)} / ${fmt.format(af)}`, "contactados / afiliados"],
+  ].map(([t, v, d]) => `<div><dt>${t}</dt><dd>${v}</dd><dd class="kpis__sub">${d}</dd></div>`).join("");
+  $("#nAntes").textContent = est ? String(est.adjudicados + est.conOferentes) : "…";
+  $("#nFirmados").textContent = fmt.format(todos.length);
 }
 function filtrados() {
   const s = seguimiento(), r = $("#aRiesgo").value, e = $("#aEstado").value;
@@ -133,14 +157,7 @@ function filtrados() {
 }
 function pintar() {
   const s = seguimiento(), l = filtrados();
-  const inicio15 = todos.filter((x) => x.fecha_de_inicio_del_contrato && Math.abs((new Date(x.fecha_de_inicio_del_contrato) - new Date()) / 864e5) <= 15).length;
-  const af = todos.filter((x) => s[x.id]?.estado === "Afiliado").length, cont = todos.filter((x) => s[x.id] && s[x.id].estado !== "Por contactar").length;
-  $("#aKpis").innerHTML = [
-    ["Contratistas nuevos", fmt.format(todos.length), "consorcios y uniones temporales"],
-    ["Riesgo alto (obra)", fmt.format(todos.filter((x) => x.riesgo === "alto").length), "afiliaciones de mayor valor"],
-    ["Inician ±15 días", fmt.format(inicio15), "el momento de llamar"],
-    ["Seguimiento del equipo", `${fmt.format(cont)} / ${fmt.format(af)}`, "contactados / afiliados"],
-  ].map(([t, v, d]) => `<div><dt>${t}</dt><dd>${v}</dd><dd class="kpis__sub">${d}</dd></div>`).join("");
+  pintarKpis();
   $("#aCsv").disabled = !l.length;
   $("#aLista").innerHTML = l.length ? l.slice(0, ver).map((x, i) => {
     const seg = s[x.id] || { estado: "Por contactar", nota: "" };
@@ -150,7 +167,7 @@ function pintar() {
     const busca = `https://www.google.com/search?q=${encodeURIComponent(`"${x.proveedor_adjudicado}" ${x.ciudad || ""} teléfono`)}`;
     const contacto = [
       c?.via ? `<span class="sin">Contacto de ${esc(c.via)} (${c.viaRol || "representante"})</span>` : "",
-      ...tels.map((t) => `<a href="tel:+57${t}">${IC.tel}${t.replace(/(\d{3})(\d{3})(\d+)/, "$1 $2 $3")}</a>`),
+      ...tels.map((t) => `<a href="tel:+57${t}">${IC.tel}${(t.length === 7 ? t.replace(/(\d{3})(\d{4})/, "$1 $2") : t.replace(/(\d{3})(\d{3})(\d+)/, "$1 $2 $3"))}</a>`),
       c && valido(c.correo) && /@/.test(c.correo) ? `<a href="mailto:${esc(c.correo.trim())}">${IC.mail}${esc(c.correo.trim().toLowerCase())}</a>` : "",
       !c ? '<span class="sin">Sin contacto en SECOP</span>' : "",
       `<a href="${busca}" target="_blank" rel="noopener">${IC.lupa}Buscar contacto</a>`,
@@ -219,12 +236,26 @@ $("#aLista").addEventListener("click", async (e) => {
   try { await navigator.clipboard.writeText(t); b.textContent = "Copiado ✓"; } catch { b.textContent = "Selecciona y copia"; }
   setTimeout(() => (b.textContent = "Copiar guion"), 2000);
 });
-["#aRiesgo", "#aEstado"].forEach((s) => $(s).addEventListener("change", () => { ver = PAGINA; pintar(); }));
-["#aDepto", "#aDias"].forEach((s) => $(s).addEventListener("change", () => cargar().catch(fallo)));
+["#aRiesgo", "#aEstado"].forEach((s) => $(s).addEventListener("change", () => { ver = PAGINA; pintar(); Antes.reiniciar(); Antes.pintar($("#aRiesgo").value, $("#aEstado").value); }));
+$("#eMas").addEventListener("click", () => { Antes.masUno(); Antes.pintar($("#aRiesgo").value, $("#aEstado").value); });
+$("#eCsv").addEventListener("click", () => {
+  const c = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const head = ["momento", "estado", "notas", "empresa", "gano", "valor_ofertado", "telefono", "correo", "entidad", "ciudad", "proceso", "valor_proceso", "enlace"];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + [head.join(","), ...Antes.csv($("#aRiesgo").value, $("#aEstado").value).map((f) => f.map(c).join(","))].join("\n")], { type: "text/csv" }));
+  a.download = `arl-antes-de-arrancar-${($("#aDepto").value || "colombia").toLowerCase()}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+});
+const tabs = [$("#t-antes"), $("#t-firmados")];
+function verTab(t, foco) { tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; $("#" + x.getAttribute("aria-controls")).hidden = !on; }); if (foco) t.focus(); }
+tabs.forEach((t, i) => { t.addEventListener("click", () => verTab(t)); t.addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); verTab(tabs[(i + 1) % 2], true); } }); });
+if (new URLSearchParams(location.search).get("v") === "firmados") verTab(tabs[1]);
+$("#aDepto").addEventListener("change", () => cargar().catch(fallo));
+$("#aDias").addEventListener("change", () => cargarFirmados().catch(fallo));
 $("#aMas").addEventListener("click", () => { ver += PAGINA; pintar(); });
 $("#aConfig").addEventListener("click", (e) => { const p = $("#aFirma"); p.hidden = !p.hidden; e.currentTarget.setAttribute("aria-expanded", !p.hidden); });
 const firma = leer(KEYF, {}); $("#fNombre").value = firma.nombre || ""; $("#fEmpresa").value = firma.empresa || "";
-["#fNombre", "#fEmpresa"].forEach((s) => $(s).addEventListener("input", () => { guardar(KEYF, { nombre: $("#fNombre").value.trim(), empresa: $("#fEmpresa").value.trim() }); pintar(); }));
+["#fNombre", "#fEmpresa"].forEach((s) => $(s).addEventListener("input", () => { guardar(KEYF, { nombre: $("#fNombre").value.trim(), empresa: $("#fEmpresa").value.trim() }); pintar(); Antes.pintar($("#aRiesgo").value, $("#aEstado").value); }));
 $("#aCsv").addEventListener("click", () => {
   const s = seguimiento(), c = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const head = ["prioridad", "contratista", "riesgo_probable", "estado", "notas", "telefono", "correo", "entidad", "ciudad", "departamento", "valor_cop", "fecha_firma", "fecha_inicio", "representante_legal", "nit", "objeto", "enlace"];

@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="sector.css?v=13">
   <link rel="stylesheet" href="tema.css?v=20">
   <link rel="stylesheet" href="prospectos.css?v=5">
-  <link rel="stylesheet" href="arl.css?v=2">
+  <link rel="stylesheet" href="arl.css?v=3">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232B47D9'/%3E%3Ccircle cx='16' cy='16' r='8' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='white'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -37,11 +37,10 @@
   <main class="wrap" id="contenido">
     <section class="s-head">
       <p class="eyebrow">Espacio ARL · Equipo comercial</p>
-      <h1>Empresas que <em>van a necesitar ARL</em> esta semana</h1>
-      <p class="lead">Consorcios y uniones temporales que acaban de firmar contrato con el Estado. Van a vincular trabajadores en pocos días. Los ordenamos por riesgo de la actividad, tamaño del contrato y fecha de inicio, para que llamen primero a los que más valen.</p>
-      <div class="s-controls a-controls">
+      <h1>Consorcios que van a necesitar ARL, <em>antes de que arranquen</em></h1>
+      <p class="lead">Un consorcio o unión temporal se crea para presentar una oferta. Si gana, firma en unos 2 días y arranca en unos 4, y antes del inicio tiene que afiliar a su personal. Por eso primero ven a los consorcios que acaban de ganar y a los que ofertaron en procesos en evaluación. Los contratos ya firmados van aparte.</p>
+      <div class="s-controls a-controls a-controls--3">
         <label class="field"><span>Departamento</span><select id="aDepto"><option value="Antioquia">Antioquia</option><option value="">Todo el país</option></select></label>
-        <label class="field"><span>Firmaron en</span><select id="aDias"><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="60">Últimos 60 días</option></select></label>
         <label class="field"><span>Riesgo probable</span><select id="aRiesgo"><option value="">Todos</option><option value="alto">Alto (obra)</option><option value="medio">Medio (operación)</option><option value="bajo">Bajo (profesional)</option></select></label>
         <label class="field"><span>Estado</span><select id="aEstado"><option value="">Todos</option><option>Por contactar</option><option>Contactado</option><option>Interesado</option><option>Afiliado</option><option>Descartado</option></select></label>
       </div>
@@ -50,18 +49,40 @@
 
     <dl class="kpis" id="aKpis"></dl>
 
-    <section class="s-block" aria-labelledby="hLista">
+    <div class="a-firma-bar"><button type="button" class="btn btn--quiet btn--sm" id="aConfig" aria-expanded="false" aria-controls="aFirma">Mi firma para el guion</button></div>
+    <div class="a-firma" id="aFirma" hidden>
+      <label class="field"><span>Tu nombre</span><input id="fNombre" autocomplete="name" placeholder="Ej: Laura Gómez"></label>
+      <label class="field"><span>Tu empresa</span><input id="fEmpresa" autocomplete="organization" placeholder="Ej: tu ARL"></label>
+      <p class="fuente">Se guarda solo en este dispositivo y se usa en los guiones de llamada.</p>
+    </div>
+
+    <div class="views" role="tablist" aria-label="Momento del contrato">
+      <button role="tab" id="t-antes" aria-selected="true" aria-controls="v-antes">Antes de arrancar <span class="pill" id="nAntes">…</span></button>
+      <button role="tab" id="t-firmados" aria-selected="false" aria-controls="v-firmados" tabindex="-1">Ya firmaron <span class="pill" id="nFirmados">…</span></button>
+    </div>
+
+    <section id="v-antes" role="tabpanel" aria-labelledby="t-antes" class="s-block">
       <div class="s-block__head a-head">
-        <h2 id="hLista">Prospectos priorizados</h2>
-        <div class="a-acciones">
-          <button type="button" class="btn btn--secondary btn--sm" id="aCsv" disabled>Descargar con seguimiento (CSV)</button>
-          <button type="button" class="btn btn--quiet btn--sm" id="aConfig" aria-expanded="false" aria-controls="aFirma">Mi firma para el guion</button>
+        <div>
+          <h2>Consorcios que ganaron o están compitiendo</h2>
+          <p class="muted">Primero los adjudicados de la última semana: SECOP los publica con unos días de retraso y firman en unos 2 días, así que hay que llamarlos ya. Después, los procesos con ofertas cerradas en los que compite al menos un consorcio: el ganador se conoce en unas dos semanas.</p>
         </div>
+        <div class="a-acciones"><button type="button" class="btn btn--secondary btn--sm" id="eCsv" disabled>Descargar (CSV)</button></div>
       </div>
-      <div class="a-firma" id="aFirma" hidden>
-        <label class="field"><span>Tu nombre</span><input id="fNombre" autocomplete="name" placeholder="Ej: Laura Gómez"></label>
-        <label class="field"><span>Tu empresa</span><input id="fEmpresa" autocomplete="organization" placeholder="Ej: tu ARL"></label>
-        <p class="fuente">Se guarda solo en este dispositivo y se usa en el guion de llamada.</p>
+      <ol class="plist" id="eLista"></ol>
+      <button type="button" class="btn btn--secondary btn--sm more" id="eMas" hidden>Ver más</button>
+    </section>
+
+    <section id="v-firmados" role="tabpanel" aria-labelledby="t-firmados" class="s-block" hidden>
+      <div class="s-block__head a-head">
+        <div>
+          <h2>Consorcios con contrato recién firmado</h2>
+          <p class="muted">SECOP los publica 2 a 4 días después de la firma; la mitad arranca en 3 días o menos. Llamen primero a los más recientes.</p>
+        </div>
+        <div class="a-acciones">
+          <label class="field field--inline"><span>Firmaron en</span><select id="aDias"><option value="7" selected>Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30">Últimos 30 días</option></select></label>
+          <button type="button" class="btn btn--secondary btn--sm" id="aCsv" disabled>Descargar (CSV)</button>
+        </div>
       </div>
       <ol class="plist" id="aLista"></ol>
       <button type="button" class="btn btn--secondary btn--sm more" id="aMas" hidden>Ver más</button>
@@ -81,7 +102,8 @@
 
   <footer class="footer"><div class="wrap"><p>Oportuna organiza información pública de SECOP II. No es una entidad del Estado ni representa a ninguna ARL.</p></div></footer>
 
-  <script src="util.js?v=15"></script>
-  <script src="arl.js?v=3"></script>
+  <script src="util.js?v=16"></script>
+  <script src="antes.js?v=5"></script>
+  <script src="arl.js?v=6"></script>
 </body>
 </html>
