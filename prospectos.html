@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Prospectos · Oportuna</title>
+  <meta name="description" content="Consorcios y uniones temporales recién creados en SECOP II y contratistas que acaban de firmar contrato con el Estado, con datos de contacto públicos.">
+  <meta name="theme-color" content="#F4F6FA">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Inter:opsz,wght@14..32,400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="radar.css?v=13">
+  <link rel="stylesheet" href="sector.css?v=13">
+  <link rel="stylesheet" href="tema.css?v=18">
+  <link rel="stylesheet" href="prospectos.css?v=2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232B47D9'/%3E%3Ccircle cx='16' cy='16' r='8' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="Oportuna, inicio">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><circle cx="16" cy="16" r="8" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="16" cy="16" r="2.5" fill="#fff"/></svg>
+        <span>Oportuna</span>
+      </a>
+      <nav class="tabsnav" aria-label="Secciones">
+        <a href="app.html">Radar</a>
+        <a href="sector.html">Panorama</a>
+        <a href="prospectos.html" aria-current="page">Prospectos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="contenido">
+    <section class="s-head">
+      <p class="eyebrow">Prospectos · SECOP II</p>
+      <h1>Empresas nuevas que necesitan <em>ARL, seguros y personal</em></h1>
+      <p class="lead">Los consorcios y uniones temporales se crean para ganar un contrato y, cuando lo ganan, tienen que contratar trabajadores, afiliarlos a una ARL y tomar pólizas. Aquí aparecen apenas se registran en SECOP y apenas firman.</p>
+      <div class="s-controls p-controls">
+        <label class="field"><span>Departamento</span><select id="pDepto"><option value="">Todo el país</option></select></label>
+        <label class="field"><span>Periodo</span>
+          <select id="pDias"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label>
+        <label class="field"><span>Buscar por nombre u objeto</span><input id="pBuscar" placeholder="vías, acueducto, Envigado…" autocomplete="off"></label>
+      </div>
+    </section>
+
+    <div class="views" role="tablist" aria-label="Tipo de prospecto">
+      <button role="tab" id="t-firmaron" aria-selected="true" aria-controls="v-firmaron">Firmaron contrato <span class="pill" id="nFirmaron">…</span></button>
+      <button role="tab" id="t-nuevos" aria-selected="false" aria-controls="v-nuevos" tabindex="-1">Registrados en SECOP <span class="pill" id="nNuevos">…</span></button>
+    </div>
+
+    <section id="v-firmaron" role="tabpanel" aria-labelledby="t-firmaron">
+      <div class="p-head">
+        <p class="muted">Consorcios y uniones temporales que firmaron un contrato con una entidad pública en el periodo. Ya ganaron: ahora tienen que vincular personal y empezar a ejecutar.</p>
+        <button type="button" class="btn btn--secondary btn--sm" id="csvFirmaron" disabled>Descargar lista (CSV)</button>
+      </div>
+      <p class="fuente" id="eFirmaron" aria-live="polite">Consultando SECOP II…</p>
+      <ol class="plist" id="lFirmaron"></ol>
+      <button type="button" class="btn btn--secondary btn--sm more" id="masFirmaron" hidden>Ver más</button>
+    </section>
+
+    <section id="v-nuevos" role="tabpanel" aria-labelledby="t-nuevos" hidden>
+      <div class="p-head">
+        <p class="muted">Consorcios y uniones temporales que se registraron como proveedores en SECOP II en el periodo, con el teléfono y correo que dejaron. No todos los consorcios se registran aquí.</p>
+        <button type="button" class="btn btn--secondary btn--sm" id="csvNuevos" disabled>Descargar lista (CSV)</button>
+      </div>
+      <p class="fuente" id="eNuevos" aria-live="polite">Consultando SECOP II…</p>
+      <ol class="plist" id="lNuevos"></ol>
+      <button type="button" class="btn btn--secondary btn--sm more" id="masNuevos" hidden>Ver más</button>
+    </section>
+
+    <p class="nota-datos">Fuente: datos abiertos de SECOP II (Colombia Compra Eficiente): «Proveedores registrados» y «Contratos electrónicos». Los teléfonos y correos son los que cada empresa registró como contacto comercial en SECOP. Úsalos solo para ofrecer servicios a la empresa, identifícate y respeta a quien pida no ser contactado (Ley 1581 de 2012).</p>
+  </main>
+
+  <footer class="footer"><div class="wrap"><p>Oportuna organiza información pública de SECOP II. No es una entidad del Estado.</p></div></footer>
+
+  <script src="util.js?v=13"></script>
+  <script src="prospectos.js?v=5"></script>
+</body>
+</html>
