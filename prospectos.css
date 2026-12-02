@@ -21,3 +21,4 @@
 .nota-datos { margin: 32px 0 48px; font-size: 13px; line-height: 19px; color: var(--ink-2); max-width: 90ch; }
 @media (max-width: 759px) { .contacto a, .contacto span { min-height: 44px; } }
 .contacto .sin { background: transparent; padding: 0 4px 0 0; min-height: 40px; }
+.a-link { margin: 0 0 14px; }
