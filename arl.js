@@ -22,12 +22,13 @@ const IC = {
 };
 
 /* ---------- riesgo probable por tipo de actividad ---------- */
-const R_ALTO = /(obra|construcci|pavimenta|placa huella|\bvia(s|l)?\b|puente|acueducto|alcantarill|edificaci|demolici|excavaci|redes? electric|electrifica|alumbrado|muro|canaliza|cubierta|estructura|urbanismo|espacio publico|parque|escenario deportivo|cancha|vivienda|movimiento de tierra|remodelaci|adecuaci|mejoramiento)/;
+const R_ALTO = /(obra|construcci|pavimenta|placa huella|\bvia(s|l)?\b|puente|acueducto|alcantarill|edificaci|demolici|excavaci|redes? electric|electrifica|alumbrado|muro|canaliza|cubierta|\bestructura|urbanismo|espacio publico|parque|escenario deportivo|cancha|vivienda|movimiento de tierra|remodelaci|adecuaci|mejoramiento)/;
 const R_MEDIO = /(vigilancia|seguridad privada|aseo|limpieza|cafeteria|transporte|conduc|mantenimiento|operaci|suministro e instalaci|instalaci|fumigaci|poda|jardiner|alimentaci|restaurante|logistic|eventos|recoleccion|residuos)/;
 const R_BAJO = /(consultor|interventor|asesor|estudios|disen|capacitaci|auditor|software|plataforma|licencia|seguro|poliza|apoyo a la gestion|profesional)/;
 function riesgo(obj) {
   const t = norm(obj);
   if (R_BAJO.test(t) && !/(obra|construcci)/.test(t) && /interventor|consultor|estudios|disen/.test(t)) return "bajo";
+  if (/^(adquisici|adquirir|compra|suministro de|dotaci|arrendamiento)/.test(t) && !/(obra|construcci|pavimenta|instalaci)/.test(t)) return "bajo";
   if (R_ALTO.test(t)) return "alto";
   if (R_MEDIO.test(t)) return "medio";
   if (R_BAJO.test(t)) return "bajo";
