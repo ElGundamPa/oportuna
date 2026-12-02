@@ -78,7 +78,8 @@ async function enriquecer(lista) {
   await Promise.all(pend.map(async (c) => {
     c.buscado = true;
     const lugar = `${c.ciudad || ""} ${c.departamento || ""}`;
-    let r = await buscarRegistro(c.proveedor_adjudicado, lugar);
+    let r = await contactoSECOP(c);
+    if (!r) r = await buscarRegistro(c.proveedor_adjudicado, lugar);
     if (!r && EMPRESA.test(c.nombre_representante_legal || "")) { const rr = await buscarRegistro(c.nombre_representante_legal, lugar); if (rr) r = { ...rr, via: nombrePropio(rr.nombre) }; }
     c.contacto = r;
   }));
@@ -111,7 +112,7 @@ async function cargar() {
   $("#aLista").innerHTML = '<li class="skel"></li><li class="skel"></li>';
   $("#aKpis").innerHTML = '<div class="skel-kpi"></div>'.repeat(4);
   const rows = await q("jbjy-vk9h", {
-    $select: "id_contrato,nombre_entidad,departamento,ciudad,proveedor_adjudicado,documento_proveedor,nombre_representante_legal,valor_del_contrato,fecha_de_firma,fecha_de_inicio_del_contrato,objeto_del_contrato,urlproceso",
+    $select: "id_contrato,nombre_entidad,departamento,ciudad,proveedor_adjudicado,documento_proveedor,es_grupo,nombre_representante_legal,valor_del_contrato,fecha_de_firma,fecha_de_inicio_del_contrato,objeto_del_contrato,urlproceso",
     $where: `${GRUPO} AND fecha_de_firma >= '${desde}'${depto ? ` AND departamento='${depto}'` : ""}`, $order: "fecha_de_firma DESC", $limit: 3000,
   });
   const m = new Map();
@@ -148,7 +149,7 @@ function pintar() {
     const movil = tels.find((t) => /^3\d{9}$/.test(t));
     const busca = `https://www.google.com/search?q=${encodeURIComponent(`"${x.proveedor_adjudicado}" ${x.ciudad || ""} teléfono`)}`;
     const contacto = [
-      c?.via ? `<span class="sin">Contacto de ${esc(c.via)} (representante)</span>` : "",
+      c?.via ? `<span class="sin">Contacto de ${esc(c.via)} (${c.viaRol || "representante"})</span>` : "",
       ...tels.map((t) => `<a href="tel:+57${t}">${IC.tel}${t.replace(/(\d{3})(\d{3})(\d+)/, "$1 $2 $3")}</a>`),
       c && valido(c.correo) && /@/.test(c.correo) ? `<a href="mailto:${esc(c.correo.trim())}">${IC.mail}${esc(c.correo.trim().toLowerCase())}</a>` : "",
       !c ? '<span class="sin">Sin contacto en SECOP</span>' : "",
@@ -166,7 +167,7 @@ function pintar() {
         ${valido(x.nombre_representante_legal) ? `<div><dt>Representante legal</dt><dd>${esc(nombrePropio(x.nombre_representante_legal))}</dd></div>` : ""}
         ${valido(x.documento_proveedor) ? `<div><dt>NIT</dt><dd>${esc(x.documento_proveedor)}</dd></div>` : ""}
       </dl>
-      <div class="contacto">${contacto}</div>
+      <div class="contacto">${contacto}</div>${integrantesHTML(c)}
       <div class="seg">
         <label class="field"><span>Estado</span><select data-k="estado">${ESTADOS.map((e) => `<option${e === seg.estado ? " selected" : ""}>${e}</option>`).join("")}</select></label>
         <label class="field"><span>Notas</span><textarea data-k="nota" rows="2" placeholder="Ej: hablar con la directora de obra el jueves">${esc(seg.nota || "")}</textarea></label>

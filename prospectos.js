@@ -36,7 +36,7 @@ function htmlContacto(c, nombre, lugar) {
     if (movil) out.push(`<a href="https://wa.me/57${t}" target="_blank" rel="noopener">${ICO.wa}WhatsApp</a>`);
   }
   if (valido(c.correo) && /@/.test(c.correo)) out.push(`<a href="mailto:${esc(c.correo.trim())}">${ICO.mail}${esc(c.correo.trim().toLowerCase())}</a>`);
-  const via = c.via ? `<span class="sin">Contacto de ${esc(c.via)} (representante)</span>` : "";
+  const via = c.via ? `<span class="sin">Contacto de ${esc(c.via)} (${c.viaRol || "representante"})</span>` : "";
   return `<div class="contacto">${via}${out.length ? out.join("") : '<span class="sin">Sin contacto en SECOP</span>'}${buscar(nombre, lugar)}</div>`;
 }
 
@@ -52,7 +52,7 @@ async function cargar() {
   $("#nNuevos").textContent = $("#nFirmaron").textContent = "…";
   const [reg, con] = await Promise.all([
     q("qmzu-gj57", { $select: "nombre,nit,telefono,correo,municipio,departamento,fecha_creacion,descripcion_categoria_principal", $where: `${GRUPO_PROV} AND fecha_creacion >= '${desde}'`, $order: "fecha_creacion DESC", $limit: 5000 }),
-    q("jbjy-vk9h", { $select: "nombre_entidad,departamento,ciudad,proveedor_adjudicado,documento_proveedor,nombre_representante_legal,valor_del_contrato,fecha_de_firma,fecha_de_inicio_del_contrato,objeto_del_contrato,modalidad_de_contratacion,urlproceso,duraci_n_del_contrato", $where: `${GRUPO_CONTR} AND fecha_de_firma >= '${desde}'`, $order: "fecha_de_firma DESC", $limit: 5000 }),
+    q("jbjy-vk9h", { $select: "nombre_entidad,departamento,ciudad,proveedor_adjudicado,documento_proveedor,es_grupo,nombre_representante_legal,valor_del_contrato,fecha_de_firma,fecha_de_inicio_del_contrato,objeto_del_contrato,modalidad_de_contratacion,urlproceso,duraci_n_del_contrato", $where: `${GRUPO_CONTR} AND fecha_de_firma >= '${desde}'`, $order: "fecha_de_firma DESC", $limit: 5000 }),
   ]);
   // Proveedores: uno por nombre (algunos se registran varias veces)
   const vistos = new Map();
@@ -110,7 +110,7 @@ function pintar() {
         ${valido(x.nombre_representante_legal) ? `<div><dt>Representante legal</dt><dd>${esc(nombrePropio(x.nombre_representante_legal))}</dd></div>` : ""}
         ${x.fecha_de_inicio_del_contrato ? `<div><dt>Inicia</dt><dd>${fecha(x.fecha_de_inicio_del_contrato)}</dd></div>` : ""}
       </dl>
-      ${htmlContacto(x.contacto, x.proveedor_adjudicado, x.ciudad)}
+      ${htmlContacto(x.contacto, x.proveedor_adjudicado, x.ciudad)}${integrantesHTML(x.contacto)}
       ${x.url ? `<a class="btn btn--quiet btn--sm" href="${esc(x.url)}" target="_blank" rel="noopener">Ver el contrato en SECOP</a>` : ""}
     </li>`).join("") : '<li class="empty">No hay contratos firmados por consorcios o uniones temporales con esos filtros.</li>';
   $("#masFirmaron").hidden = fr.length <= verF;
@@ -147,7 +147,8 @@ async function enriquecer(lista) {
   await Promise.all(pendientes.map(async (c) => {
     c.buscado = true;
     const lugar = `${c.ciudad || ""} ${c.departamento || ""}`;
-    let r = await buscarRegistro(c.proveedor_adjudicado, lugar);
+    let r = await contactoSECOP(c);
+    if (!r) r = await buscarRegistro(c.proveedor_adjudicado, lugar);
     if (!r && EMPRESA.test(c.nombre_representante_legal || "")) {
       const rr = await buscarRegistro(c.nombre_representante_legal, lugar);
       if (rr) r = { ...rr, via: nombrePropio(rr.nombre) };
