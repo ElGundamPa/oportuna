@@ -278,7 +278,7 @@ dialog { border-radius: 14px; box-shadow: 0 24px 64px rgb(14 22 48 / .25); }
   .feats li { grid-template-columns: 40px 1fr; gap: 12px; }
   .steps3 { gap: 20px; margin-top: 24px; }
 }
-@media (max-width: 380px) { .tabsnav a { padding: 0 6px; font-size: 13.5px; } .brand span { font-size: 17px; } }
+@media (max-width: 430px) { .tabsnav { min-width: 0; overflow-x: auto; scrollbar-width: none; } .tabsnav a { padding: 0 7px; font-size: 14px; white-space: nowrap; } .nav__inner:has(.tabsnav) .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 
 /* ===== iPhone / Safari (v13) ===== */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
