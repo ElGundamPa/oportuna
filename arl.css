@@ -25,3 +25,5 @@ details.g[open] > summary { margin-bottom: 8px; }
 .estado-pill[data-e="Interesado"] { background: var(--warning-soft); color: var(--warning); }
 .estado-pill[data-e="Afiliado"] { background: var(--ok-soft); color: var(--ok); }
 .estado-pill[data-e="Contactado"] { background: var(--primary-soft); color: var(--primary); }
+.polizas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.a-links { display: flex; flex-wrap: wrap; gap: 8px; }

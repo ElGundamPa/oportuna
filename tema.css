@@ -272,7 +272,7 @@ dialog { border-radius: 14px; box-shadow: 0 24px 64px rgb(14 22 48 / .25); }
   .results__head { gap: 8px; }
   .results__head .btn { width: 100%; }
   .s-controls { grid-template-columns: 1fr; }
-  .kpis dd { font-size: 26px; line-height: 30px; }
+  .kpis dd { font-size: 24px; line-height: 30px; }
   .kpis div { padding: 14px 16px; }
   .plan__price { font-size: 30px; min-height: 0; }
   .feats li { grid-template-columns: 40px 1fr; gap: 12px; }
