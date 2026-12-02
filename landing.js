@@ -24,18 +24,19 @@ const WHERE_ABIERTOS = () => `modalidad_de_contratacion in (${MODS.map((m) => `'
     if (link) { a.href = link; a.target = "_blank"; a.rel = "noopener"; } else a.hidden = true;
   });
   if (!C.waLink("")) $("#contactoAviso").textContent = "";
-  $("#pruebaTxt").textContent = `Prueba el plan Pyme ${C.diasPrueba} días gratis, sin tarjeta. Cancela cuando quieras.`;
+  $("#pruebaTxt").textContent = "El radar es gratis y sin registro. Los equipos comerciales arrancan con un piloto y las condiciones se acuerdan con los resultados.";
+  if (!C.waLink("")) { $("#contactoLead").textContent = "Abre el radar gratis y mira qué hay abierto hoy para lo que vende tu empresa. Sin registro."; $("#contactoTit").innerHTML = "¿Vendes algo que el Estado compra? <em>Empieza hoy.</em>"; }
   const check = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $("#planes").innerHTML = C.planes.map((p) => {
-    const precio = p.precio === 0 ? "$ 0" : p.precio ? "$ " + fmt.format(p.precio) : "—";
-    const wa = p.proximamente ? C.waLink("Hola, quiero que me avisen cuando salga el plan Pro de Oportuna.") : C.waLink(`Hola, quiero probar ${C.diasPrueba} días el plan ${p.nombre} de Oportuna.`);
-    const cta = p.precio === 0
+    const precio = p.precioTexto || (p.precio === 0 ? "$ 0" : p.precio ? "$ " + fmt.format(p.precio) : "—");
+    const wa = p.proximamente ? C.waLink(`Hola, quiero que me avisen cuando salga el plan ${p.nombre} de Oportuna.`) : C.waLink(`Hola, quiero probar ${C.diasPrueba} días el plan ${p.nombre} de Oportuna.`);
+    const cta = p.cta ? `<a class="btn btn--primary" href="${esc(p.cta.href)}">${esc(p.cta.texto)}</a>` : p.precio === 0
       ? `<a class="btn btn--secondary" href="app.html">Usar gratis</a>`
       : p.proximamente
-        ? (wa ? `<a class="btn btn--secondary" href="${wa}">Avísame cuando salga</a>` : `<p class="plan__pronto">Disponible pronto</p>`)
+        ? (wa ? `<a class="btn btn--secondary" href="${wa}">Avísame cuando salga</a>` : `<p class="plan__pronto">Próximamente</p>`)
         : (wa ? `<a class="btn btn--primary" href="${wa}">Probar ${C.diasPrueba} días gratis</a>` : `<a class="btn btn--primary" href="app.html">Empezar gratis</a>`);
     return `<article class="plan${p.destacado ? " plan--dest" : ""}">
-      <div class="plan__name"><h3>${esc(p.nombre)}</h3>${p.destacado ? '<span class="tag tag--pyme">Recomendado</span>' : ""}</div>
+      <div class="plan__name"><h3>${esc(p.nombre)}</h3>${p.destacado ? '<span class="tag tag--pyme">Piloto abierto</span>' : ""}</div>
       <p class="plan__price">${p.proximamente ? "Pronto" : precio} <small>${esc(p.proximamente ? "precio por definir" : p.sufijo || "al mes")}</small></p>
       <p class="muted">${esc(p.nota)}</p>
       <ul>${p.incluye.map((i) => `<li>${check}<span>${esc(i)}</span></li>`).join("")}</ul>

@@ -27,9 +27,11 @@
       </a>
       <nav class="nav__links" aria-label="Secciones">
         <a href="#como">Cómo funciona</a>
-        <a href="#precios">Precios</a>
+        <a href="#precios">Planes</a>
         <a href="sector.html">Panorama</a>
         <a href="prospectos.html">Prospectos</a>
+        <a href="arl.html">ARL</a>
+        <a href="seguros.html">Seguros</a>
         <a href="app.html">Radar</a>
       </nav>
       <a class="btn btn--primary btn--sm nav__cta" href="app.html">Abrir el radar</a>
@@ -44,8 +46,10 @@
     <a href="app.html">Radar de licitaciones<span>Procesos abiertos hoy</span></a>
     <a href="sector.html">Panorama por sector<span>Seguros, ARL, intermediarios y temporales</span></a>
     <a href="prospectos.html">Prospectos<span>Consorcios nuevos y contratos firmados</span></a>
+    <a href="seguros.html">Espacio Seguros<span>Ganadores y oferentes antes de que firmen</span></a>
+    <a href="arl.html">Espacio ARL<span>Consorcios que ganaron o están compitiendo</span></a>
     <a href="#como">Cómo funciona</a>
-    <a href="#precios">Precios</a>
+    <a href="#precios">Planes</a>
     <a href="#preguntas">Preguntas frecuentes</a>
     <a class="btn btn--primary menu-panel__cta" href="app.html">Abrir el radar gratis</a>
   </nav>
@@ -152,7 +156,7 @@
         <h2>Tres pasos, cada mañana</h2>
         <ol class="steps3">
           <li><span>1</span><h3>Dinos qué vendes</h3><p>Palabras clave, departamentos y rango de valor. Toma menos de 2 minutos.</p></li>
-          <li><span>2</span><h3>Recibe tus oportunidades cada mañana</h3><p>Un resumen por WhatsApp con los procesos nuevos que encajan contigo y cuánto falta para que cierren.</p></li>
+          <li><span>2</span><h3>Revisa tus oportunidades cada mañana</h3><p>Los procesos nuevos que encajan contigo, cuánto falta para que cierren y cuánta competencia suele haber. Pronto, también en un resumen por WhatsApp.</p></li>
           <li><span>3</span><h3>Decide con datos y prepárate</h3><p>Semáforo de competencia, precio de referencia, checklist de documentos y recordatorio en tu calendario.</p></li>
         </ol>
       </div>
@@ -167,7 +171,7 @@
           <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg><div><h3>Radar de SECOP II</h3><p>Todos los procesos competitivos que aún reciben ofertas, filtrados por lo que vendes. Sin importar tildes ni mayúsculas.</p></div></li>
           <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg><div><h3>¿Vale la pena presentarse?</h3><p>Historial de 24 meses de cada entidad: oferentes típicos, % de procesos con un solo oferente y quién gana.</p></div></li>
           <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><div><h3>Precio de referencia</h3><p>A qué porcentaje del presupuesto suele adjudicar esa entidad, para que ofertes con criterio.</p></div></li>
-          <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20z"/></svg><div><h3>Reporte diario por WhatsApp</h3><p>Donde ya trabajas. Sin entrar a otra plataforma ni revisar correos.</p></div></li>
+          <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20z"/></svg><div><h3>Reporte diario por WhatsApp <span class="tag">Próximamente</span></h3><p>Donde ya trabajas. Sin entrar a otra plataforma ni revisar correos.</p></div></li>
           <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h5v16H3zM10 4h5v10h-5zM17 4h4v7h-4z"/></svg><div><h3>Tablero de seguimiento</h3><p>De «Me interesa» a «Ganada». Con checklist de documentos y notas por proceso.</p></div></li>
           <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><div><h3>Recordatorios de cierre</h3><p>Agrega el cierre a tu calendario con avisos un día y tres horas antes.</p></div></li>
         </ul>
@@ -178,8 +182,8 @@
     <!-- PRECIOS -->
     <section class="section" id="precios">
       <div class="wrap">
-        <p class="eyebrow">Precios</p>
-        <h2>Precios simples</h2>
+        <p class="eyebrow">Planes</p>
+        <h2>Planes</h2>
         <p class="lead" id="pruebaTxt">Prueba gratis, sin tarjeta.</p>
         <div class="planes" id="planes"></div>
         <p class="fuente">Precios en pesos colombianos. Precio de lanzamiento para las primeras empresas.</p>
@@ -195,7 +199,7 @@
           <details><summary>¿Qué significa «¿Vale la pena presentarse?»?</summary><p>Revisamos las adjudicaciones de los últimos 24 meses de esa entidad en esa modalidad: cuántas empresas suelen presentarse, en qué porcentaje hubo un solo oferente, a qué porcentaje del presupuesto adjudica y quién gana con más frecuencia. Es una referencia para decidir; no garantiza el resultado.</p></details>
           <details><summary>¿Ustedes presentan la oferta por mí?</summary><p>No. Te ayudamos a encontrar, decidir y organizarte. La oferta la presentas tú en SECOP II. Si necesitas apoyo para prepararla, escríbenos.</p></details>
           <details><summary>¿Sirve si nunca he licitado?</summary><p>Sí. Los procesos de mínima cuantía son el mejor punto de partida: requisitos más simples y, muchas veces, poca competencia. Te marcamos cuáles son «Ideal para pymes».</p></details>
-          <details><summary>¿Puedo cancelar cuando quiera?</summary><p>Sí. El plan es mensual y sin permanencia.</p></details>
+          <details><summary>¿Cuánto cuesta?</summary><p>El radar, el panorama y el análisis de cada proceso son gratis. Para equipos comerciales hacemos primero un piloto con su equipo y acordamos las condiciones con los resultados en la mano.</p></details>
           <details><summary>¿Son una entidad del Estado?</summary><p>No. Somos una empresa privada que organiza información pública. No tenemos relación con las entidades contratantes ni influimos en las adjudicaciones.</p></details>
         </div>
       </div>
@@ -204,8 +208,8 @@
     <!-- CONTACTO -->
     <section class="section section--ink" id="contacto">
       <div class="wrap cta">
-        <h2>¿Vendes algo que el Estado compra? <em>Hablemos.</em></h2>
-        <p class="lead">Te mostramos en 15 minutos las oportunidades abiertas para tu empresa y cómo leer el análisis de cada una.</p>
+        <h2 id="contactoTit">¿Vendes algo que el Estado compra? <em>Hablemos.</em></h2>
+        <p class="lead" id="contactoLead">Te mostramos en 15 minutos las oportunidades abiertas para tu empresa y cómo leer el análisis de cada una.</p>
         <div class="hero__cta">
           <a class="btn btn--light" data-wa="Hola, quiero ver las oportunidades de SECOP para mi empresa." href="#contacto">Escribir por WhatsApp</a>
           <a class="btn btn--ghost" href="app.html">Usar el radar gratis</a>
@@ -223,8 +227,8 @@
     </div>
   </footer>
 
-  <script src="config.js?v=13"></script>
+  <script src="config.js?v=14"></script>
   <script src="util.js?v=16"></script>
-  <script src="landing.js?v=13"></script>
+  <script src="landing.js?v=14"></script>
 </body>
 </html>

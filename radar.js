@@ -354,7 +354,7 @@ $("#generarReporte").addEventListener("click", async (e) => {
       `   ${it.x.url}`,
     ]),
     ``,
-    `¿Te gustaría recibir esta lista cada mañana por WhatsApp? Las primeras 2 semanas son gratis.`,
+    `Si te sirve, te armo esta lista otra vez la próxima semana con lo nuevo que salga.`,
   ];
   const msg = lineas.join("\n");
   $("#repMensaje").value = msg;
