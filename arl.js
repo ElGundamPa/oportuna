@@ -110,7 +110,7 @@ let todos = [], ver = PAGINA;
 const seguimiento = () => leer(KEY, {});
 async function cargar() {
   const depto = $("#aDepto").value;
-  await Equipo.traer("arl", KEY).catch(() => false);
+  await Promise.all([Equipo.traer("arl", KEY).catch(() => false), Equipo.cargarExcluidos()]);
   $("#aKpis").innerHTML = '<div class="skel-kpi"></div>'.repeat(4);
   est = null;
   Antes.cargar(depto).then((r) => { est = r; sufijoFuente = r.fuente === "lista" ? ` · ganadores y evaluación preparados a las ${new Date(r.creada).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}` : ""; if (sufijoFuente && !$("#aFuente").textContent.includes("preparados")) $("#aFuente").textContent += sufijoFuente; Antes.pintar($("#aRiesgo").value, $("#aEstado").value); $("#eCsv").disabled = false; pintarKpis(); }).catch(() => { $("#eLista").innerHTML = '<li class="empty">No pudimos consultar los procesos en evaluación. Recarga en unos minutos.</li>'; });
@@ -129,7 +129,7 @@ async function cargarFirmados() {
   });
   const m = new Map();
   rows.forEach((x) => { const k = x.id_contrato || x.proveedor_adjudicado + x.fecha_de_firma; if (!m.has(k)) m.set(k, x); });
-  todos = [...m.values()].map((x) => {
+  todos = [...m.values()].filter((x) => !Equipo.excluido(x.proveedor_adjudicado, x.documento_proveedor)).map((x) => {
     const y = { ...x, id: x.id_contrato || norm(x.proveedor_adjudicado) + x.fecha_de_firma, valor: Number(x.valor_del_contrato) || 0, url: x.urlproceso?.url || "", contacto: null, buscado: false };
     y.riesgo = riesgo(x.objeto_del_contrato); y.score = puntuar(y);
     return y;

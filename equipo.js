@@ -65,5 +65,27 @@ window.Equipo = (() => {
     // Se usa si es de las últimas 30 horas; si no, la página consulta SECOP en vivo.
     return Date.now() - new Date(j.creado) < 30 * 3600e3 ? j : null;
   }
-  return { estado: leer, conectar, traer, enviar, lista };
+  // Empresas que pidieron no ser contactadas (Ley 1581): se quitan de todas las listas.
+  const normal = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  let excl = { nits: new Set(), nombres: new Set() };
+  async function cargarExcluidos() {
+    try {
+      const r = await fetch(`${API}/excluidos`);
+      if (!r.ok) return;
+      const { excluidos } = await r.json();
+      excl = { nits: new Set(excluidos.map((x) => String(x.nit || "")).filter((n) => n.length >= 6)), nombres: new Set(excluidos.map((x) => normal(x.nombre)).filter((n) => n.length >= 3)) };
+    } catch {}
+  }
+  const excluido = (nombre, nit) => {
+    const n = String(nit || "").replace(/\D/g, "");
+    return (n.length >= 6 && (excl.nits.has(n) || excl.nits.has(n.slice(0, 9)))) || excl.nombres.has(normal(nombre));
+  };
+
+  // Uso del piloto: cuenta la visita por página y equipo. Sin cookies ni datos de la persona.
+  try {
+    const cuerpo = JSON.stringify({ pagina: location.pathname.split("/").pop() || "index.html", equipo: leer().codigo || "" });
+    navigator.sendBeacon?.(`${API}/visita`, new Blob([cuerpo], { type: "text/plain" }));
+  } catch {}
+
+  return { estado: leer, conectar, traer, enviar, lista, cargarExcluidos, excluido };
 })();

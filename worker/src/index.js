@@ -104,6 +104,38 @@ export default {
         return json({ ok: true, actualizado }, h);
       }
 
+      // Uso del piloto: una fila por día, página y equipo. Sin IP, sin cookies, sin datos de la persona.
+      if (u.pathname === "/visita" && req.method === "POST") {
+        const b = JSON.parse((await req.text().catch(() => "")) || "{}");
+        const pagina = String(b.pagina || "").replace(/[^a-z0-9._/-]/gi, "").slice(0, 60) || "desconocida";
+        const equipo = String(b.equipo || "").slice(0, 64);
+        const dia = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+        await env.DB.prepare("INSERT INTO visitas (dia, pagina, equipo, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(dia, pagina, equipo) DO UPDATE SET n = n + 1").bind(dia, pagina, equipo).run();
+        return new Response(null, { status: 204, headers: h });
+      }
+      if (u.pathname === "/uso" && req.method === "GET") {
+        if (!env.CLAVE_ADMIN || req.headers.get("x-clave") !== env.CLAVE_ADMIN) return json({ error: "no autorizado" }, h, 401);
+        const { results: visitas } = await env.DB.prepare("SELECT dia, pagina, equipo, n FROM visitas WHERE dia >= date('now', '-30 day') ORDER BY dia DESC").all();
+        const { results: seguimiento } = await env.DB.prepare("SELECT equipo, espacio, estado, count(*) AS n FROM seguimiento GROUP BY equipo, espacio, estado").all();
+        const { results: retiros } = await env.DB.prepare("SELECT nombre, nit, motivo, creado FROM retiros ORDER BY creado DESC LIMIT 100").all();
+        return json({ visitas, seguimiento, retiros }, h);
+      }
+
+      // Retiro de la lista (Ley 1581): se aplica de inmediato y queda registrado.
+      if (u.pathname === "/retiro" && req.method === "POST") {
+        const b = await req.json().catch(() => ({}));
+        const nombre = String(b.nombre || "").trim().slice(0, 200);
+        const nit = String(b.nit || "").replace(/\D/g, "").slice(0, 15);
+        if (nombre.length < 3 && nit.length < 6) return json({ error: "Escribe el nombre de la empresa o su NIT." }, h, 400);
+        await env.DB.prepare("INSERT INTO retiros (nombre, nit, motivo, contacto, creado) VALUES (?1, ?2, ?3, ?4, ?5)")
+          .bind(nombre, nit, String(b.motivo || "").slice(0, 300), String(b.contacto || "").slice(0, 120), new Date().toISOString()).run();
+        return json({ ok: true }, h);
+      }
+      if (u.pathname === "/excluidos" && req.method === "GET") {
+        const { results } = await env.DB.prepare("SELECT DISTINCT nombre, nit FROM retiros").all();
+        return new Response(JSON.stringify({ excluidos: results }), { headers: { ...h, "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
+      }
+
       if (u.pathname === "/refrescar" && req.method === "POST") {
         if (!env.CLAVE_ADMIN || req.headers.get("x-clave") !== env.CLAVE_ADMIN) return json({ error: "no autorizado" }, h, 401);
         await refrescar(env);

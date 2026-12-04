@@ -79,9 +79,9 @@
     }
     datos = procesos.map((p) => {
       const adjudicado = p.adjudicado === "Si";
-      let of = [...(por[p.id_del_portafolio]?.values() || [])].filter((o) => esEmpresa(o.nombre, o.nit) && (!C.soloGrupos || GRUPO.test(o.nombre.trim())));
+      let of = [...(por[p.id_del_portafolio]?.values() || [])].filter((o) => !window.Equipo?.excluido(o.nombre, o.nit) && esEmpresa(o.nombre, o.nit) && (!C.soloGrupos || GRUPO.test(o.nombre.trim())));
       const ganN = String(p.nombre_del_proveedor || "").trim().toUpperCase();
-      if (adjudicado && esEmpresa(p.nombre_del_proveedor, p.nit_del_proveedor_adjudicado) && (!C.soloGrupos || GRUPO.test(String(p.nombre_del_proveedor || "").trim()))) {
+      if (adjudicado && !window.Equipo?.excluido(p.nombre_del_proveedor, p.nit_del_proveedor_adjudicado) && esEmpresa(p.nombre_del_proveedor, p.nit_del_proveedor_adjudicado) && (!C.soloGrupos || GRUPO.test(String(p.nombre_del_proveedor || "").trim()))) {
         if (!of.some((o) => o.nombre.toUpperCase() === ganN)) of.unshift({ nombre: p.nombre_del_proveedor, nit: p.nit_del_proveedor_adjudicado, valor: Number(p.valor_total_adjudicacion) || 0 });
         of = of.map((o) => ({ ...o, gano: o.nombre.toUpperCase() === ganN })).sort((a, b) => b.gano - a.gano);
       } else if (adjudicado) of = [];

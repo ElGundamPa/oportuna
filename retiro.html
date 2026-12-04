@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Retirar mi empresa de las listas · Oportuna</title>
+  <meta name="description" content="Si tu empresa aparece en Oportuna y no quiere recibir llamadas comerciales, pide aquí que la retiremos de las listas.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F4F6FA">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Inter:opsz,wght@14..32,400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="radar.css?v=13">
+  <link rel="stylesheet" href="sector.css?v=13">
+  <link rel="stylesheet" href="tema.css?v=20">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232B47D9'/%3E%3Ccircle cx='16' cy='16' r='8' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='white'/%3E%3C/svg%3E">
+  <style>
+    .retiro { max-width: 640px; display: grid; gap: 16px; }
+    .retiro form { display: grid; gap: 14px; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+    .retiro .field { display: grid; gap: 6px; }
+    .retiro textarea { padding: 10px 12px; resize: vertical; min-height: 88px; }
+    .retiro input, .retiro select { padding: 0 12px; }
+    .retiro .ok { background: var(--ok-soft); color: var(--ok); border-radius: 10px; padding: 14px 16px; font-weight: 600; }
+    .retiro .error { color: var(--error); font-weight: 600; min-height: 20px; }
+    .retiro .btn { justify-self: start; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="Oportuna, inicio">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><circle cx="16" cy="16" r="8" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="16" cy="16" r="2.5" fill="#fff"/></svg>
+        <span>Oportuna</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="wrap" id="contenido">
+    <section class="s-head retiro">
+      <p class="eyebrow">Tratamiento de datos · Ley 1581 de 2012</p>
+      <h1>Retirar mi empresa de las listas</h1>
+      <p class="lead">Oportuna muestra información pública de SECOP II, incluido el contacto que cada empresa registró como proveedora del Estado. Si tu empresa no quiere recibir llamadas ni mensajes comerciales de quienes usan Oportuna, pídelo aquí. La retiramos de todas las listas de inmediato.</p>
+
+      <form id="fRetiro" novalidate>
+        <label class="field"><span>Nombre de la empresa o consorcio</span><input id="rNombre" name="nombre" autocomplete="organization" required maxlength="200" placeholder="Como aparece en SECOP II"></label>
+        <label class="field"><span>NIT <small class="muted">(opcional, sin dígito de verificación)</small></span><input id="rNit" name="nit" inputmode="numeric" maxlength="15" placeholder="Ej: 900123456"></label>
+        <label class="field"><span>Motivo <small class="muted">(opcional)</small></span>
+          <select id="rMotivo" name="motivo">
+            <option value="">Prefiero no decirlo</option>
+            <option>No queremos recibir llamadas comerciales</option>
+            <option>Los datos de contacto no son correctos</option>
+            <option>Otro</option>
+          </select>
+        </label>
+        <label class="field"><span>Un correo o teléfono para confirmarte <small class="muted">(opcional)</small></span><input id="rContacto" name="contacto" maxlength="120" autocomplete="email"></label>
+        <p class="error" id="rError" aria-live="polite"></p>
+        <button class="btn btn--primary" type="submit" id="rEnviar">Retirar mi empresa</button>
+      </form>
+      <p class="ok" id="rOk" hidden>Listo. Tu empresa ya no aparece en las listas de Oportuna. Si alguien de un equipo comercial te vuelve a contactar por esta vía, escríbenos de nuevo por aquí.</p>
+      <p class="nota-datos">Guardamos el nombre, el NIT y, si lo escribes, el contacto, solo para cumplir tu solicitud. Oportuna organiza información pública de SECOP II y no es una entidad del Estado. Los datos de SECOP II los administra Colombia Compra Eficiente.</p>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="wrap"><p>Oportuna organiza información pública de SECOP II. <a href="legal/privacidad.html">Tratamiento de datos</a></p></div></footer>
+
+  <script src="equipo.js?v=2"></script>
+  <script>
+    const f = document.getElementById("fRetiro"), err = document.getElementById("rError"), btn = document.getElementById("rEnviar");
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      const datos = { nombre: f.nombre.value.trim(), nit: f.nit.value.trim(), motivo: f.motivo.value, contacto: f.contacto.value.trim() };
+      if (datos.nombre.length < 3 && datos.nit.replace(/\D/g, "").length < 6) { err.textContent = "Escribe el nombre de la empresa o su NIT."; f.nombre.focus(); return; }
+      btn.disabled = true; btn.textContent = "Enviando…";
+      try {
+        const r = await fetch(`${window.OPORTUNA_API}/retiro`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(datos) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || "No pudimos guardar la solicitud.");
+        f.hidden = true; document.getElementById("rOk").hidden = false;
+      } catch (x) {
+        err.textContent = `${x.message} Intenta de nuevo en unos minutos.`;
+        btn.disabled = false; btn.textContent = "Retirar mi empresa";
+      }
+    });
+  </script>
+</body>
+</html>

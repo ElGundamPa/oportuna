@@ -115,7 +115,7 @@ let todos = [], ver = PAGINA;
 const seguimiento = () => leer(KEY, {});
 async function cargar() {
   const depto = $("#aDepto").value;
-  await Equipo.traer("seguros", KEY).catch(() => false);
+  await Promise.all([Equipo.traer("seguros", KEY).catch(() => false), Equipo.cargarExcluidos()]);
   $("#aKpis").innerHTML = '<div class="skel-kpi"></div>'.repeat(4);
   est = null;
   Antes.cargar(depto).then((r) => { est = r; sufijoFuente = r.fuente === "lista" ? ` · ganadores y evaluación preparados a las ${new Date(r.creada).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}` : ""; if (sufijoFuente && !$("#aFuente").textContent.includes("preparados")) $("#aFuente").textContent += sufijoFuente; Antes.pintar($("#aRiesgo").value, $("#aEstado").value); $("#eCsv").disabled = false; pintarKpis(); }).catch(() => { $("#eLista").innerHTML = '<li class="empty">No pudimos consultar los procesos en evaluación. Recarga en unos minutos.</li>'; });
@@ -136,7 +136,7 @@ async function cargarFirmados() {
   rows.forEach((x) => { const k = x.id_contrato || x.proveedor_adjudicado + x.fecha_de_firma; if (!m.has(k)) m.set(k, x); });
   // Las entidades públicas que contratan entre sí no son clientes de una promotora
   const PUBLICA = /(municipio|alcald|gobernaci|departamento de|empresa de desarrollo|empresas p[uú]blicas|\be\.?s\.?e\.?\b|hospital|universidad de|instituto|metroparques|\bmetro de\b|terminal(es)? de transporte|[aá]rea metropolitana|corporaci[oó]n aut[oó]noma|secretar[ií]a|ministerio|agencia|\bfondo\b|polic[ií]a|ej[eé]rcito|empresa de vivienda|\bedu\b|\bedur\b|\bidea\b|teleantioquia|savia salud|empresas varias|aguas de|acueducto de|personer[ií]a|contralor[ií]a|distrito|renting de antioquia|seguridad y soluciones urbanas|aguas y aseo|empresas? de servicios p[uú]blicos|\besu\b|instituci[oó]n universitaria|polit[eé]cnico)/i;
-  todos = [...m.values()].filter((x) => !PUBLICA.test(x.proveedor_adjudicado || "")).map((x) => {
+  todos = [...m.values()].filter((x) => !Equipo.excluido(x.proveedor_adjudicado, x.documento_proveedor)).filter((x) => !PUBLICA.test(x.proveedor_adjudicado || "")).map((x) => {
     const y = { ...x, id: x.id_contrato || norm(x.proveedor_adjudicado) + x.fecha_de_firma, valor: (Number(x.valor_del_contrato) || 0) < 1e12 ? Number(x.valor_del_contrato) || 0 : 0, url: x.urlproceso?.url || "", contacto: null, buscado: false };
     y.riesgo = riesgo(x.objeto_del_contrato); y.score = puntuar(y);
     return y;

@@ -50,15 +50,16 @@ async function cargar() {
   $("#eNuevos").textContent = $("#eFirmaron").textContent = "Consultando SECOP II…";
   $("#lNuevos").innerHTML = $("#lFirmaron").innerHTML = '<li class="skel"></li><li class="skel"></li>';
   $("#nNuevos").textContent = $("#nFirmaron").textContent = "…";
-  const [reg, con] = await Promise.all([
+  const [, reg, con] = await Promise.all([
+    Equipo.cargarExcluidos().then(() => 0),
     q("qmzu-gj57", { $select: "nombre,nit,telefono,correo,municipio,departamento,fecha_creacion,descripcion_categoria_principal", $where: `${GRUPO_PROV} AND fecha_creacion >= '${desde}'`, $order: "fecha_creacion DESC", $limit: 5000 }),
     q("jbjy-vk9h", { $select: "nombre_entidad,departamento,ciudad,proveedor_adjudicado,documento_proveedor,es_grupo,nombre_representante_legal,valor_del_contrato,fecha_de_firma,fecha_de_inicio_del_contrato,objeto_del_contrato,modalidad_de_contratacion,urlproceso,duraci_n_del_contrato", $where: `${GRUPO_CONTR} AND fecha_de_firma >= '${desde}'`, $order: "fecha_de_firma DESC", $limit: 5000 }),
   ]);
   // Proveedores: uno por nombre (algunos se registran varias veces)
   const vistos = new Map();
   for (const r of reg) { const k = norm(r.nombre).replace(/\s+/g, " ").trim(); if (!vistos.has(k)) vistos.set(k, r); }
-  nuevos = [...vistos.values()];
-  firmaron = con.map((c) => ({ ...c, valor: Number(c.valor_del_contrato) || 0, url: c.urlproceso?.url || "" }));
+  nuevos = [...vistos.values()].filter((r) => !Equipo.excluido(r.nombre, r.nit));
+  firmaron = con.filter((c) => !Equipo.excluido(c.proveedor_adjudicado, c.documento_proveedor)).map((c) => ({ ...c, valor: Number(c.valor_del_contrato) || 0, url: c.urlproceso?.url || "" }));
   firmaron.forEach((c) => (c.contacto = null, c.buscado = false));
   // Departamentos disponibles
   const deptos = [...new Set([...nuevos.map((x) => x.departamento), ...firmaron.map((x) => x.departamento)].filter((d) => d && !/no definido/i.test(d)))].sort((a, b) => a.localeCompare(b, "es"));

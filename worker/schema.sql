@@ -19,3 +19,18 @@ CREATE TABLE IF NOT EXISTS listas (
   json TEXT NOT NULL,
   creado TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS visitas (
+  dia TEXT NOT NULL,
+  pagina TEXT NOT NULL,
+  equipo TEXT NOT NULL DEFAULT '',
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, pagina, equipo)
+);
+CREATE TABLE IF NOT EXISTS retiros (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT,
+  nit TEXT,
+  motivo TEXT,
+  contacto TEXT,
+  creado TEXT NOT NULL
+);
